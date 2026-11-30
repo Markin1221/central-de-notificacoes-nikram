@@ -4,7 +4,6 @@ import type { BotDto } from '@central/shared';
 import { useApi } from '../core/context.tsx';
 import { keys, useBots } from '../core/queries.ts';
 import { Screen } from '../ui/Screen.tsx';
-import { BottomNav } from '../ui/BottomNav.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Field } from '../ui/Field.tsx';
@@ -86,7 +85,7 @@ export function Bots() {
   }
 
   return (
-    <Screen title="Bots" footer={<BottomNav />}>
+    <Screen title="Bots">
       {shown && <TokenCard {...shown} onClose={() => setShown(null)} />}
       <form onSubmit={create} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <Field label="Nome do bot" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Deploy, Loja, Servidor" maxLength={64} error={error} />

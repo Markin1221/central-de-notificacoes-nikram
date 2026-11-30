@@ -10,13 +10,14 @@ import { Bots } from './screens/Bots.tsx';
 import { Settings } from './screens/Settings.tsx';
 import { Forgot, Reset, Verify } from './screens/Recover.tsx';
 import './plugins/builtin.tsx';
+import { AppShell } from './ui/AppShell.tsx';
 
 function Protected({ children }: { children: ReactNode }) {
   const status = useSession((s) => s.status);
   const loc = useLocation();
   if (status === 'loading') return <div aria-busy="true" style={{ padding: 40, textAlign: 'center' }} className="muted">Carregando…</div>;
   if (status === 'out') return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
-  return <>{children}</>;
+  return <AppShell>{children}</AppShell>;
 }
 
 export function App() {

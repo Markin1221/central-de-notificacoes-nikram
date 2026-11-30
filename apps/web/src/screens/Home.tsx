@@ -3,7 +3,6 @@ import type { ConversationDto } from '@central/shared';
 import { useConversations } from '../core/queries.ts';
 import { getRenderer } from '../plugins/registry.ts';
 import { Screen } from '../ui/Screen.tsx';
-import { BottomNav } from '../ui/BottomNav.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Bubble, HighBadge } from '../ui/Bubble.tsx';
 import { InlineButtons } from '../ui/InlineButtons.tsx';
@@ -36,7 +35,7 @@ export function Home() {
   const pending = list.filter((c) => c.pending_actions > 0 && c.last_message);
   const rest = list.filter((c) => !pending.includes(c));
   return (
-    <Screen pattern title="Central" actions={<Link to="/bots" className="btn-icon" aria-label="Novo bot" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none' }}><IconPlus /></Link>} footer={<BottomNav />}>
+    <Screen wide title="Central" actions={<Link to="/bots" className="btn-icon" aria-label="Novo bot" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none' }}><IconPlus /></Link>}>
       {isLoading && <p className="muted">Carregando…</p>}
       {!isLoading && list.length === 0 && (
         <div className="card" style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 12, padding: 24 }}>
@@ -45,6 +44,7 @@ export function Home() {
           <Link to="/bots" className="btn btn-primary" style={{ textDecoration: 'none' }}>Criar bot</Link>
         </div>
       )}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap: 16, alignItems: 'start' }}>
       {pending.length > 0 && (
         <section aria-labelledby="pend" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <h2 id="pend" style={{ margin: '0 4px', fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>Precisam de você · {pending.length}</h2>
@@ -57,6 +57,7 @@ export function Home() {
           {rest.map((c) => <ConversationRow key={c.bot.id} c={c} />)}
         </section>
       )}
+      </div>
     </Screen>
   );
 }

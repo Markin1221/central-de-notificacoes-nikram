@@ -4,7 +4,6 @@ import { useApi } from '../core/context.tsx';
 import { useSession } from '../core/session.ts';
 import { disablePush, enablePush, isPushEnabled, pushSupport, type PushSupport } from '../core/push.ts';
 import { Screen } from '../ui/Screen.tsx';
-import { BottomNav } from '../ui/BottomNav.tsx';
 import { Button } from '../ui/Button.tsx';
 
 const NOTE: Record<Exclude<PushSupport, 'ok'>, string> = {
@@ -51,7 +50,7 @@ export function Settings() {
   }
 
   return (
-    <Screen title="Ajustes" footer={<BottomNav />}>
+    <Screen title="Ajustes">
       <section className="card" aria-labelledby="n" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2 id="n" style={{ margin: 0, fontSize: 17 }}>Notificações</h2>
         {support === 'needs-install' ? <InstallSteps /> : (

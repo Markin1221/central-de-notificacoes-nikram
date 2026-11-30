@@ -10,6 +10,8 @@ import { Bubble, HighBadge } from '../ui/Bubble.tsx';
 import { InlineButtons } from '../ui/InlineButtons.tsx';
 import { IconBack, IconSend } from '../ui/icons.tsx';
 import { clock } from '../ui/time.ts';
+import { useWide } from '../ui/useWide.ts';
+import { ConversationsPane } from './Conversations.tsx';
 
 const MODE: Record<string, string> = { webhook: 'conectado por webhook', polling: 'recebe por polling', ws: 'conectado ao vivo' };
 
@@ -83,10 +85,13 @@ export function Chat() {
   }
 
   const name = bot?.name ?? 'Conversa';
+  const wide = useWide();
   return (
-    <div className="pattern-bg" style={{ minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
-      <header style={{ position: 'sticky', top: 0, zIndex: 5, background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: 'calc(10px + env(safe-area-inset-top)) 12px 10px', display: 'flex', alignItems: 'center', gap: 10 }}>
-        <Link to="/conversas" aria-label="Voltar" style={{ color: 'var(--text)', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><IconBack /></Link>
+    <div style={{ display: 'flex', height: '100%' }}>
+    {wide && <ConversationsPane activeId={botId} />}
+    <div style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <header style={{ flexShrink: 0, zIndex: 5, background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: 'calc(10px + env(safe-area-inset-top)) 12px 10px', display: 'flex', alignItems: 'center', gap: 10 }}>
+        {!wide && <Link to="/conversas" aria-label="Voltar" style={{ color: 'var(--text)', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><IconBack /></Link>}
         <Avatar name={name} />
         <div style={{ minWidth: 0 }}>
           <h1 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>{name}</h1>
@@ -94,7 +99,8 @@ export function Chat() {
         </div>
       </header>
 
-      <main style={{ flex: 1, padding: '14px 14px 8px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <main style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 14px 8px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ width: '100%', maxWidth: 820, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
         {q.hasNextPage && <button type="button" className="btn" style={{ alignSelf: 'center' }} onClick={() => q.fetchNextPage()} disabled={q.isFetchingNextPage}>Carregar anteriores</button>}
         {q.isLoading && <p className="muted" style={{ textAlign: 'center' }}>Carregando…</p>}
         {!q.isLoading && list.length === 0 && <p className="muted" style={{ textAlign: 'center' }}>Nenhuma mensagem ainda. Mande algo pelo bot pra começar.</p>}
@@ -109,9 +115,10 @@ export function Chat() {
           );
         })}
         <div ref={endRef} />
+        </div>
       </main>
 
-      <form onSubmit={send} style={{ position: 'sticky', bottom: 0, background: 'linear-gradient(transparent, var(--bg) 30%)', padding: '8px 12px calc(12px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <form onSubmit={send} style={{ flexShrink: 0, width: '100%', maxWidth: 848, margin: '0 auto', padding: '8px 12px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
         {replyTo && (
           <div className="card" style={{ padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ flex: 1, minWidth: 0, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Respondendo a: {replyTo.text}</span>
@@ -125,6 +132,7 @@ export function Chat() {
           <button type="submit" aria-label="Enviar" disabled={sending} style={{ width: 52, height: 52, borderRadius: 26, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><IconSend /></button>
         </div>
       </form>
+    </div>
     </div>
   );
 }
