@@ -1,0 +1,30 @@
+import { z } from 'zod';
+
+const int = (d: number) => z.coerce.number().int().min(0).default(d);
+
+const ConfigSchema = z.object({
+  NODE_ENV: z.string().default('development'),
+  DATABASE_URL: z.string().min(1),
+  PORT: int(3000),
+  PUBLIC_URL: z.string().default('http://localhost:3000'),
+  REGISTRATION: z.enum(['open', 'invite', 'closed']).default('open'),
+  MAX_TEXT_LENGTH: int(4096),
+  MAX_PAYLOAD_BYTES: int(16384),
+  BOT_RATE_PER_MIN: int(0),
+  USER_RATE_PER_MIN: int(0),
+  MAX_BOTS_PER_USER: int(0),
+  MAX_MSGS_PER_DAY: int(0),
+  RETENTION_DAYS: int(0),
+  MONETIZATION: z.enum(['on', 'off']).default('off'),
+  CORS_ORIGINS: z.string().default(''),
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().default('mailto:admin@localhost'),
+  WEBHOOK_MAX_ATTEMPTS: int(8),
+});
+
+export type Config = z.infer<typeof ConfigSchema>;
+
+export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
+  return ConfigSchema.parse(env);
+}
