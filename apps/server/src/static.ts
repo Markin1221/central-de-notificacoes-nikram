@@ -27,7 +27,7 @@ export function mountStatic(app: Hono<AppEnv>, dir: string) {
     if (!file) return next();
     const body = await readFile(file);
     const name = file.slice(root.length);
-    const cache = name === '/sw.js' || name.endsWith('.html') || name.endsWith('.webmanifest') ? 'no-cache' : name.startsWith(sep + 'assets' + sep) ? 'public, max-age=31536000, immutable' : 'public, max-age=3600';
+    const cache = name === '/sw.js' || name.startsWith('/icons/') || name.endsWith('.html') || name.endsWith('.webmanifest') ? 'no-cache' : name.startsWith(sep + 'assets' + sep) ? 'public, max-age=31536000, immutable' : 'public, max-age=3600';
     return c.body(body, 200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': cache });
   });
 }

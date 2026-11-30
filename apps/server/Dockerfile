@@ -2,7 +2,7 @@
 FROM node:22-alpine AS deps
 RUN corepack enable
 WORKDIR /repo
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
 COPY packages/shared/package.json packages/shared/
 COPY packages/sdk/package.json packages/sdk/
 COPY apps/server/package.json apps/server/
@@ -20,5 +20,6 @@ WORKDIR /app
 ENV NODE_ENV=production WEB_DIST=/app/web-dist
 COPY --from=build /out ./
 COPY --from=build /repo/apps/web/dist ./web-dist
+COPY --from=build /repo/tsconfig.base.json /tsconfig.base.json
 EXPOSE 3000
 CMD ["node_modules/.bin/tsx", "src/index.ts"]

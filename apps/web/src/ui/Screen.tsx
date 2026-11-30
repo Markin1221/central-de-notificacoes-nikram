@@ -9,7 +9,7 @@ export function Screen({ title, actions, children, footer, pattern = false }: { 
           {actions && <div style={{ display: 'flex', gap: 8 }}>{actions}</div>}
         </header>
       )}
-      <main style={{ flex: 1, padding: '0 16px', paddingBottom: footer ? 110 : 'calc(20px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 12 }}>{children}</main>
+      <main style={{ flex: 1, padding: '0 16px', paddingBottom: footer ? 'calc(88px + env(safe-area-inset-bottom))' : 'calc(20px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 12 }}>{children}</main>
       {footer}
     </div>
   );
