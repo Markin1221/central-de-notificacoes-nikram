@@ -14,6 +14,7 @@ import { messageRoutes } from './messages/routes.ts';
 import { pushRoutes } from './push/routes.ts';
 import { createRateLimiter, type RateLimiter } from './limits/ratelimit.ts';
 import { openApiDocument } from './openapi.ts';
+import { swaggerUI } from '@hono/swagger-ui';
 
 export interface Deps {
   db: Db;
@@ -40,6 +41,7 @@ export function createApp(input: Omit<Deps, 'clock' | 'limits'> & { clock?: () =
   if (origins.length) app.use('/api/*', cors({ origin: origins, credentials: true }));
 
   app.get('/health', (c) => c.json({ ok: true }));
+  app.get('/docs', swaggerUI({ url: '/api/v1/openapi.json', persistAuthorization: true }));
   const { injectWebSocket, upgradeWebSocket } = createNodeWebSocket({ app });
   mountWs(app, upgradeWebSocket);
 

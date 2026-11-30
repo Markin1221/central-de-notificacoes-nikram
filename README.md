@@ -32,7 +32,7 @@ curl -b cj -H 'content-type: application/json' -d '{"name":"Deploy bot"}' localh
 curl "localhost:3000/bot<TOKEN>/sendMessage?text=Funcionou"
 ```
 
-Referência completa: [`docs/api.md`](docs/api.md).
+Referência completa: [`docs/api.md`](docs/api.md). Pra ver e testar no navegador: **http://localhost:3000/docs** (Swagger). Faça login em `POST /api/v1/auth/login` ali mesmo (o cookie fica salvo) ou use "Authorize" com o token de `/api/v1/auth/token`.
 
 ## Configuração
 
