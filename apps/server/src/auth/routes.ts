@@ -8,6 +8,7 @@ import { hashPassword, verifyPassword } from './password.ts';
 import { COOKIE_NAME, TTL, createSession, deleteSession, deleteUserSessions, newId } from './sessions.ts';
 import { requireAdmin, requireUser, type AuthEnv, type User } from './middleware.ts';
 import { entitlementsFor } from '../limits/entitlements.ts';
+import { sendVerification } from '../mail/routes.ts';
 
 const Register = z.object({ email: z.string().email().transform((s) => s.toLowerCase()), password: z.string().min(8, 'password must have at least 8 characters'), name: z.string().min(1).max(80), invite: z.string().optional() });
 const Login = z.object({ email: z.string().transform((s) => s.toLowerCase()), password: z.string() });
@@ -36,6 +37,7 @@ authRoutes.post('/auth/register', async (c) => {
     return u;
   });
   await startCookie(c, user.id);
+  await sendVerification(c.get('deps'), user);
   return c.json({ user: userDto(user) }, 201);
 });
 

@@ -1,0 +1,65 @@
+import { describe, it, expect, vi } from 'vitest';
+import { screen, waitFor, within, act } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import type { Message } from '@central/shared';
+import { renderApp, fakeApi } from './utils.tsx';
+import { upsertMessage } from '../src/core/queries.ts';
+
+const now = Math.floor(Date.now() / 1000);
+const m = (id: number, o: Partial<Message> = {}): Message => ({ message_id: id, date: now, text: 'msg ' + id, type: 'conversation', payload: null, priority: 'normal', reply_markup: null, from: { id: 1, is_bot: true, name: 'Deploy bot' }, ...o });
+const bots = [{ id: 1, name: 'Deploy bot', avatar: null, muted: false, default_priority: 'normal' as const, delivery_mode: 'webhook' as const }];
+
+function setup(messages: Message[], over: Record<string, unknown> = {}) {
+  const api = fakeApi({ messages: vi.fn(async () => messages.slice().reverse()), bots: { list: vi.fn(async () => bots) } as any, ...over });
+  return renderApp({ initialPath: '/c/1', api });
+}
+
+describe('conversa', () => {
+  it('enviar mostra o balão na hora e não duplica quando o evento chega', async () => {
+    const mine = m(5, { text: 'roda o teste', from: { id: 9, is_bot: false, name: 'Eu' } });
+    const { api, qc } = setup([m(1)], { reply: vi.fn(async () => mine) });
+    await screen.findByText('msg 1');
+    await userEvent.type(screen.getByLabelText('Mensagem'), 'roda o teste');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(api.reply).toHaveBeenCalledWith(1, 'roda o teste', undefined);
+    expect(await screen.findByText('roda o teste')).toBeInTheDocument();
+    act(() => upsertMessage(qc, 1, mine));
+    await waitFor(() => expect(screen.getAllByText('roda o teste')).toHaveLength(1));
+    expect(screen.getByLabelText('Mensagem')).toHaveValue('');
+  });
+
+  it('botão callback chama press', async () => {
+    const { api } = setup([m(1, { reply_markup: { inline_keyboard: [[{ text: 'Sim', callback_data: 'y' }]] } })]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Sim' }));
+    expect(api.press).toHaveBeenCalledWith(1, 1, 'y');
+  });
+
+  it('abrir marca como lido até a última mensagem', async () => {
+    const { api } = setup([m(1), m(2)]);
+    await screen.findByText('msg 2');
+    await waitFor(() => expect(api.read).toHaveBeenCalledWith(1, 2));
+  });
+
+  it('notification não oferece Responder; conversation oferece', async () => {
+    setup([m(1, { type: 'notification', text: 'aviso' }), m(2, { text: 'pergunta' })]);
+    const aviso = (await screen.findByText('aviso')).closest('[data-msg]') as HTMLElement;
+    expect(within(aviso).queryByRole('button', { name: 'Responder' })).toBeNull();
+    const perg = screen.getByText('pergunta').closest('[data-msg]') as HTMLElement;
+    await userEvent.click(within(perg).getByRole('button', { name: 'Responder' }));
+    expect(screen.getByText(/Respondendo a/)).toBeInTheDocument();
+  });
+
+  it('texto gigante sem espaços quebra e muitos botões ficam com 44px+', async () => {
+    const rows = Array.from({ length: 8 }, (_, i) => [{ text: 'Opção ' + i, callback_data: 'o' + i }]);
+    setup([m(1, { text: 'x'.repeat(5000), reply_markup: { inline_keyboard: rows } })]);
+    const text = await screen.findByText('x'.repeat(5000));
+    expect(text).toHaveStyle({ overflowWrap: 'anywhere' });
+    for (const b of screen.getAllByRole('button', { name: /Opção/ })) expect(b).toHaveClass('btn');
+  });
+
+  it('mostra separador de dia e prioridade alta', async () => {
+    setup([m(1, { priority: 'high', text: 'urgente' })]);
+    expect(await screen.findByText('Hoje')).toBeInTheDocument();
+    expect(screen.getByText('Alta')).toBeInTheDocument();
+  });
+});

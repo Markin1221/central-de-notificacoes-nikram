@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { fileURLToPath } from 'node:url';
 
 const int = (d: number) => z.coerce.number().int().min(0).default(d);
 
@@ -21,6 +22,9 @@ const ConfigSchema = z.object({
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().default('mailto:admin@localhost'),
   WEBHOOK_MAX_ATTEMPTS: int(8),
+  SMTP_URL: z.string().optional(),
+  MAIL_FROM: z.string().default('Central <no-reply@localhost>'),
+  WEB_DIST: z.string().default(fileURLToPath(new URL('../../web/dist', import.meta.url))),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

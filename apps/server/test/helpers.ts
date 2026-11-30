@@ -44,7 +44,7 @@ export interface TestCtx {
   close: () => Promise<void>;
 }
 
-export async function createTestApp(env: Record<string, string> = {}, opts: { realClock?: boolean; dbUrl?: string } = {}): Promise<TestCtx> {
+export async function createTestApp(env: Record<string, string> = {}, opts: { realClock?: boolean; dbUrl?: string; mailer?: import('../src/mail/mailer.ts').Mailer } = {}): Promise<TestCtx> {
   const owned = opts.dbUrl ? null : await startDb();
   const dbUrl = opts.dbUrl ?? owned!.url;
   const config = loadConfig({ NODE_ENV: 'test', DATABASE_URL: dbUrl, ...env });
@@ -52,7 +52,7 @@ export async function createTestApp(env: Record<string, string> = {}, opts: { re
   const hub = new Hub();
   const fakePush = new FakePush();
   const clock = new FakeClock();
-  const app = createApp({ db, config, hub, push: [fakePush], clock: opts.realClock ? undefined : clock.now });
+  const app = createApp({ db, config, hub, push: [fakePush], clock: opts.realClock ? undefined : clock.now, mailer: opts.mailer });
   return { app, db, hub, fakePush, clock, config, dbUrl, close: async () => { await close(); await owned?.stop(); } };
 }
 

@@ -7,6 +7,7 @@ export const users = pgTable('users', {
   name: text('name').notNull(),
   role: text('role', { enum: ['admin', 'user'] }).notNull().default('user'),
   plan: text('plan', { enum: ['free', 'premium'] }).notNull().default('free'),
+  emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -82,4 +83,11 @@ export const pushSubscriptions = pgTable('push_subscriptions', {
 export const serverSettings = pgTable('server_settings', {
   key: text('key').primaryKey(),
   value: jsonb('value').notNull(),
+});
+
+export const emailTokens = pgTable('email_tokens', {
+  token: text('token').primaryKey(),
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  kind: text('kind', { enum: ['verify', 'reset'] }).notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 });

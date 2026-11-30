@@ -2,7 +2,7 @@
 
 Uma central própria de notificações e conversas para os seus projetos: cada projeto vira um **bot** que manda mensagens (com botões) para o seu celular e recebe suas respostas, numa API no estilo do Telegram. Open source e self-host.
 
-> Fase 1 (servidor) pronta. O app (PWA) vem na Fase 2. Design: `docs/superpowers/specs/`.
+> Servidor + app (PWA) prontos. Abra o endereço do servidor no celular para usar o app. Design: `docs/superpowers/specs/`.
 
 ## Rodar
 
@@ -38,11 +38,17 @@ Referência completa: [`docs/api.md`](docs/api.md). Pra ver e testar no navegado
 
 Tudo por variável de ambiente; veja `.env.example`. Limites com `0` = ilimitado (padrão para self-host). `REGISTRATION=invite|closed` fecha o cadastro na sua instância.
 
+## Instalar no celular
+
+- **iPhone (iOS 16.4+):** abra o endereço no Safari › Compartilhar › **Adicionar à Tela de Início**. Abra pelo ícone e ative as notificações em Ajustes.
+- **Android:** abra no Chrome › menu › **Instalar app**.
+
 ## Desenvolvimento
 
 ```bash
 pnpm install
 pnpm -F server dev                     # precisa de DATABASE_URL
+pnpm -F web dev                        # app em http://localhost:5173 (proxy para o servidor)
 TEST_DATABASE_URL=postgres://postgres@localhost:5432/postgres pnpm test
 ```
 

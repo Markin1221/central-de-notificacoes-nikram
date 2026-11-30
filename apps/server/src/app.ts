@@ -15,6 +15,9 @@ import { pushRoutes } from './push/routes.ts';
 import { createRateLimiter, type RateLimiter } from './limits/ratelimit.ts';
 import { openApiDocument } from './openapi.ts';
 import { swaggerUI } from '@hono/swagger-ui';
+import { mountStatic } from './static.ts';
+import type { Mailer } from './mail/mailer.ts';
+import { mailRoutes } from './mail/routes.ts';
 
 export interface Deps {
   db: Db;
@@ -23,6 +26,7 @@ export interface Deps {
   hub: Hub;
   clock: () => Date;
   limits: { bot: RateLimiter; user: RateLimiter };
+  mailer?: Mailer;
 }
 
 export type AppEnv = { Variables: { deps: Deps } };
@@ -51,7 +55,9 @@ export function createApp(input: Omit<Deps, 'clock' | 'limits'> & { clock?: () =
   api.route('/', botRoutes as any);
   api.route('/', messageRoutes as any);
   api.route('/', pushRoutes as any);
+  api.route('/', mailRoutes as any);
   app.route('/api/v1', api);
   app.route('/', botApiRoutes);
+  mountStatic(app, deps.config.WEB_DIST);
   return Object.assign(app, { injectWebSocket });
 }
