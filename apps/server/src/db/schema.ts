@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, integer, boolean, jsonb, bigserial, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { pgTable, serial, text, timestamp, integer, boolean, jsonb, bigserial, index, uniqueIndex, primaryKey } from 'drizzle-orm/pg-core';
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
@@ -91,3 +91,11 @@ export const emailTokens = pgTable('email_tokens', {
   kind: text('kind', { enum: ['verify', 'reset'] }).notNull(),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 });
+
+export const userLayouts = pgTable('user_layouts', {
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  scope: text('scope', { enum: ['account', 'device'] }).notNull(),
+  deviceId: text('device_id').notNull().default(''),
+  config: jsonb('config').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.scope, t.deviceId] })]);

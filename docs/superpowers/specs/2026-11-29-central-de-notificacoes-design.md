@@ -207,3 +207,10 @@ Vitest no back e front; testes de integração da Bot API contra Postgres real (
 - Formato de migrações e seeds.
 - Layout visual detalhado do PWA.
 - Detalhes do painel admin (pode ser simples na v1).
+
+## Status
+
+- **Fase 1 (servidor)** — entregue.
+- **Fase 2 (app PWA estilo A, push, SDK, email opcional)** — entregue.
+- **Fase 3 (personalização ao vivo)** — entregue: presets A/B/C, cor de destaque com checagem de contraste, tamanho do texto (zoom da área de conteúdo), cantos, espaçamento, navegação (barra inferior / trilho de bots / barra lateral no PC), ordem e visibilidade das seções do Início, liga/desliga tipos de mensagem, "só neste aparelho" e sincronização ao vivo entre aparelhos; convites pelo app (admin).
+- **Fase 4 (Android nativo com Capacitor + FCM)** — pendente.

@@ -5,6 +5,7 @@ export interface BotDto { id: number; name: string; avatar: string | null; muted
 export interface ConversationDto { bot: Pick<BotDto, 'id' | 'name' | 'avatar' | 'muted'>; last_message: Message | null; unread: number; pending_actions: number }
 
 export type ClientEvent =
+  | { kind: 'layout.changed'; scope: 'account' | 'device'; device_id: string }
   | { kind: 'message.new'; botId: number; message: Message }
   | { kind: 'message.edited'; botId: number; message: Message }
   | { kind: 'message.deleted'; botId: number; message_id: number }

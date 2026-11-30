@@ -13,7 +13,7 @@ describe('app', () => {
     const css = readFileSync(resolve(__dirname, '../src/ui/theme/a.css'), 'utf8');
     expect(css).toContain('--bg: #08110D');
     expect(css).toContain('--accent: #25D366');
-    expect(css).toContain('--radius-card: 24px');
+    expect(css).toContain('--radius-card: calc(24px * var(--radius-scale))');
   });
 });
 void render;

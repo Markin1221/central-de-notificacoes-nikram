@@ -10,8 +10,13 @@ let fallback: MessageRenderer | null = null;
 export function registerMessageRenderer(type: string, C: MessageRenderer) { renderers.set(type, C); }
 export function setDefaultRenderer(C: MessageRenderer) { fallback = C; }
 
+let disabled = new Set<string>();
+/** Types turned off by the user (Aparência › Plugins) fall back to the default renderer. */
+export function setDisabledRenderers(types: string[]) { disabled = new Set(types); }
+export const listRendererTypes = () => [...renderers.keys()].filter((t) => t !== 'conversation' && t !== 'notification');
+
 export function getRenderer(type: string): MessageRenderer {
-  const r = renderers.get(type) ?? fallback;
+  const r = (disabled.has(type) ? null : renderers.get(type)) ?? fallback;
   if (!r) throw new Error('Renderizador padrão não registrado (importe plugins/builtin)');
   return r;
 }

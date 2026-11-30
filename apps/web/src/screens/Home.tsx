@@ -1,4 +1,8 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import type { HomeSection } from '@central/shared';
+import { useEffectiveLayout } from '../theme/store.ts';
+import { StatsSection } from './home/StatsSection.tsx';
 import type { ConversationDto } from '@central/shared';
 import { useConversations } from '../core/queries.ts';
 import { getRenderer } from '../plugins/registry.ts';
@@ -34,6 +38,22 @@ export function Home() {
   const list = data ?? [];
   const pending = list.filter((c) => c.pending_actions > 0 && c.last_message);
   const rest = list.filter((c) => !pending.includes(c));
+  const cfg = useEffectiveLayout();
+  const sections: Record<HomeSection, ReactNode> = {
+    stats: <StatsSection key="stats" list={list} />,
+    pending: pending.length > 0 ? (
+      <section key="pending" aria-labelledby="pend" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <h2 id="pend" style={{ margin: '0 4px', fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>Precisam de você · {pending.length}</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: 10 }}>{pending.map((c) => <PendingCard key={c.bot.id} c={c} />)}</div>
+      </section>
+    ) : null,
+    conversations: rest.length > 0 ? (
+      <section key="conversations" aria-labelledby="rest" style={{ display: 'flex', flexDirection: 'column' }}>
+        <h2 id="rest" style={{ margin: '6px 4px', fontSize: 13, fontWeight: 700, color: 'var(--text-2)' }}>Conversas</h2>
+        {rest.map((c) => <ConversationRow key={c.bot.id} c={c} />)}
+      </section>
+    ) : null,
+  };
   return (
     <Screen wide title="Central" actions={<Link to="/bots" className="btn-icon" aria-label="Novo bot" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none' }}><IconPlus /></Link>}>
       {isLoading && <p className="muted">Carregando…</p>}
@@ -44,20 +64,11 @@ export function Home() {
           <Link to="/bots" className="btn btn-primary" style={{ textDecoration: 'none' }}>Criar bot</Link>
         </div>
       )}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap: 16, alignItems: 'start' }}>
-      {pending.length > 0 && (
-        <section aria-labelledby="pend" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <h2 id="pend" style={{ margin: '0 4px', fontSize: 13, fontWeight: 700, color: 'var(--accent)' }}>Precisam de você · {pending.length}</h2>
-          {pending.map((c) => <PendingCard key={c.bot.id} c={c} />)}
-        </section>
+      {list.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {cfg.home.sections.filter((k) => !cfg.home.hidden.includes(k)).map((k) => sections[k])}
+        </div>
       )}
-      {rest.length > 0 && (
-        <section aria-labelledby="rest" style={{ display: 'flex', flexDirection: 'column' }}>
-          <h2 id="rest" style={{ margin: '6px 4px', fontSize: 13, fontWeight: 700, color: 'var(--text-2)' }}>Conversas</h2>
-          {rest.map((c) => <ConversationRow key={c.bot.id} c={c} />)}
-        </section>
-      )}
-      </div>
     </Screen>
   );
 }

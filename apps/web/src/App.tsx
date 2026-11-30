@@ -9,6 +9,7 @@ import { Chat } from './screens/Chat.tsx';
 import { Bots } from './screens/Bots.tsx';
 import { Settings } from './screens/Settings.tsx';
 import { Forgot, Reset, Verify } from './screens/Recover.tsx';
+import { Appearance } from './screens/Appearance.tsx';
 import './plugins/builtin.tsx';
 import { AppShell } from './ui/AppShell.tsx';
 
@@ -20,10 +21,16 @@ function Protected({ children }: { children: ReactNode }) {
   return <AppShell>{children}</AppShell>;
 }
 
+function GuestOnly({ children }: { children: ReactNode }) {
+  const status = useSession((s) => s.status);
+  if (status === 'in') return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
 export function App() {
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
+      <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot" element={<Forgot />} />
       <Route path="/reset" element={<Reset />} />
@@ -33,6 +40,7 @@ export function App() {
       <Route path="/c/:botId" element={<Protected><Chat /></Protected>} />
       <Route path="/bots" element={<Protected><Bots /></Protected>} />
       <Route path="/ajustes" element={<Protected><Settings /></Protected>} />
+      <Route path="/ajustes/aparencia" element={<Protected><Appearance /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

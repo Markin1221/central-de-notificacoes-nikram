@@ -1,4 +1,4 @@
-import type { BotDto, ConversationDto, Message, UserDto } from '@central/shared';
+import type { BotDto, ConversationDto, LayoutConfig, Message, UserDto } from '@central/shared';
 
 export class ApiError extends Error {
   constructor(public status: number, public description: string, public retryAfter?: number) { super(description); }
@@ -56,6 +56,12 @@ export function createApi(opts: ApiOptions = {}) {
     reply: (botId: number, text: string, replyTo?: number) => call<Message>('POST', `/bots/${botId}/messages`, { text, reply_to_message_id: replyTo }),
     press: (botId: number, messageId: number, data: string) => call<{ callback_query_id: string }>('POST', `/bots/${botId}/callback`, { message_id: messageId, data }),
     read: (botId: number, upTo: number) => call<void>('POST', `/bots/${botId}/read`, { up_to_message_id: upTo }),
+    layout: {
+      get: (device: string) => call<{ account: LayoutConfig | null; device: LayoutConfig | null }>('GET', `/layout?device=${encodeURIComponent(device)}`),
+      put: (scope: 'account' | 'device', config: LayoutConfig, deviceId?: string) => call<void>('PUT', '/layout', { scope, device_id: deviceId, config }),
+      removeDevice: (deviceId: string) => call<void>('DELETE', `/layout?scope=device&device=${encodeURIComponent(deviceId)}`),
+    },
+    admin: { invite: () => call<{ code: string; url: string }>('POST', '/admin/invites', {}) },
     push: {
       vapid: () => call<{ publicKey: string }>('GET', '/push/vapid').then((r) => r.publicKey),
       subscribe: (sub: WebPushSub) => call<void>('POST', '/push/subscriptions', { provider: 'webpush', ...sub }),
