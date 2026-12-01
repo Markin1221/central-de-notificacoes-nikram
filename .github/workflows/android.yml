@@ -3,7 +3,7 @@ name: Android APK
 on:
   workflow_dispatch:
   push:
-    tags: ['android-v*']
+    tags: ["android-v*"]
 
 jobs:
   build:
@@ -38,8 +38,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-
-      - uses: android-actions/setup-android@v3
 
       - name: Build APK (debug)
         working-directory: apps/mobile/android
