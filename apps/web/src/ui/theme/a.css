@@ -19,6 +19,10 @@
   --danger-soft: #3A1E22;
   --on-danger-soft: #FFB3B3;
   --font: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --icon-size: clamp(22px, 6.2vw, 30px);
+  --nav-label: clamp(11px, 3vw, 13px);
+  --nav-height: clamp(62px, 15vw, 76px);
+  --touch: clamp(44px, 11vw, 52px);
   --radius-scale: 1;
   --font-scale: 1;
   --density: 1;
@@ -49,7 +53,7 @@ a { color: var(--accent); }
 .btn { min-height: 46px; border-radius: var(--radius-button); border: 1px solid var(--border-strong); background: transparent; color: var(--text); font-weight: 700; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn-primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 800; }
 .btn-danger { background: var(--danger-soft); color: var(--on-danger-soft); border-color: transparent; }
-.btn-icon { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); }
+.btn-icon { width: var(--touch); height: var(--touch); min-height: var(--touch); padding: 0; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: calc(14px * var(--density)); }
 h1, h2, h3 { font-family: var(--font-heading); }
 .app-content { zoom: var(--font-scale); }

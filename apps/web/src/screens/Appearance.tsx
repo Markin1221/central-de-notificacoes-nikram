@@ -59,7 +59,7 @@ export function Appearance() {
   const plugins = listRendererTypes();
 
   return (
-    <Screen title={<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Link to="/ajustes" aria-label="Voltar" style={{ color: 'var(--text)', display: 'flex', width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><IconBack /></Link><h1 style={{ margin: 0, fontSize: 28, fontWeight: 800 }}>Aparência</h1></div>}>
+    <Screen title={<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Link to="/ajustes" aria-label="Voltar" style={{ color: 'var(--text)', display: 'flex', width: 'var(--touch)', height: 'var(--touch)', alignItems: 'center', justifyContent: 'center' }}><IconBack /></Link><h1 style={{ margin: 0, fontSize: 28, fontWeight: 800 }}>Aparência</h1></div>}>
       <section className="card" style={card} aria-labelledby="ap-estilo">
         <h2 id="ap-estilo" style={h2}>Estilo</h2>
         <div role="radiogroup" aria-label="Estilo" style={{ display: 'flex', gap: 8 }}>

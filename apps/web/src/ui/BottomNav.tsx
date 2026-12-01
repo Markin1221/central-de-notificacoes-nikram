@@ -21,16 +21,16 @@ export function BottomNav() {
   const unread = useUnread();
   return (
     <nav aria-label="Principal" style={{ flexShrink: 0, background: 'var(--nav-bg)', backdropFilter: 'blur(18px) saturate(1.4)', WebkitBackdropFilter: 'blur(18px) saturate(1.4)', borderTop: '1px solid var(--border)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
-      <div style={{ height: 62, display: 'flex', alignItems: 'center', justifyContent: 'space-around' }}>
+      <div style={{ height: 'var(--nav-height)', display: 'flex', alignItems: 'center', justifyContent: 'space-around' }}>
         {NAV.map(({ to, label, Icon, end }) => (
           <NavLink key={to} to={to} end={end} style={{ textDecoration: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, minWidth: 64, minHeight: 52, justifyContent: 'center' }}>
             {({ isActive }) => (
               <>
-                <span style={{ position: 'relative', width: 56, height: 30, borderRadius: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', background: isActive ? 'var(--accent-soft)' : 'transparent', color: isActive ? 'var(--accent)' : 'var(--text-2)', transition: 'background .2s ease' }}>
+                <span style={{ position: 'relative', width: 'calc(var(--icon-size) * 2.4)', height: 'calc(var(--icon-size) * 1.4)', borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: isActive ? 'var(--accent-soft)' : 'transparent', color: isActive ? 'var(--accent)' : 'var(--text-2)', transition: 'background .2s ease' }}>
                   <Icon />
                   {to === '/conversas' && unread > 0 && <Badge n={unread} />}
                 </span>
-                <span style={{ fontSize: 11, fontWeight: isActive ? 800 : 600, color: isActive ? 'var(--text)' : 'var(--text-2)' }}>{label}</span>
+                <span style={{ fontSize: 'var(--nav-label)', fontWeight: isActive ? 800 : 600, color: isActive ? 'var(--text)' : 'var(--text-2)' }}>{label}</span>
               </>
             )}
           </NavLink>

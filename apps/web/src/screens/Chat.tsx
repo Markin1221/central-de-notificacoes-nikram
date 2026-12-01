@@ -91,7 +91,7 @@ export function Chat() {
     {wide && <ConversationsPane activeId={botId} />}
     <div style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column' }}>
       <header style={{ flexShrink: 0, zIndex: 5, background: 'var(--surface)', borderBottom: '1px solid var(--border)', padding: 'calc(10px + env(safe-area-inset-top)) 12px 10px', display: 'flex', alignItems: 'center', gap: 10 }}>
-        {!wide && <Link to="/conversas" aria-label="Voltar" style={{ color: 'var(--text)', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><IconBack /></Link>}
+        {!wide && <Link to="/conversas" aria-label="Voltar" style={{ color: 'var(--text)', width: 'var(--touch)', height: 'var(--touch)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><IconBack /></Link>}
         <Avatar name={name} />
         <div style={{ minWidth: 0 }}>
           <h1 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>{name}</h1>
