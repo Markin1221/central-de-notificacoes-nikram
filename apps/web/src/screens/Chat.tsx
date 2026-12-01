@@ -116,7 +116,7 @@ export function Chat() {
   const [sending, setSending] = useState(false);
   const [away, setAway] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const seen = useRef<Set<number> | null>(null);
   const lastId = list.at(-1)?.message_id;
   const lastMine = list.at(-1) ? !list.at(-1)!.from.is_bot : false;
@@ -164,6 +164,7 @@ export function Chat() {
       const m = await api.reply(botId, t, replyTo?.message_id);
       upsertMessage(qc, botId, m);
       setText('');
+      if (inputRef.current) inputRef.current.style.height = 'auto';
       setReplyTo(null);
     } catch { setError('A mensagem não foi enviada. Confira a conexão e tente de novo.'); }
     finally { setSending(false); }
@@ -239,7 +240,9 @@ export function Chat() {
             <div className="composer">
               <div className="composer-field">
                 <label htmlFor="msg" className="sr-only">Mensagem</label>
-                <input id="msg" ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} placeholder={`Mensagem para ${name}`} autoComplete="off" enterKeyHint="send" />
+                <textarea id="msg" ref={inputRef} rows={1} value={text} placeholder={`Mensagem para ${name}`} autoComplete="off" enterKeyHint="send"
+                  onChange={(e) => { setText(e.target.value); const el = e.target; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 140) + 'px'; }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
               </div>
               <button type="submit" className="send-btn" aria-label="Enviar" disabled={sending || !text.trim()}><IconSend /></button>
             </div>

@@ -255,3 +255,6 @@ code, pre { font-family: var(--font-mono, ui-monospace, monospace); }
 .kb-btn { background: color-mix(in srgb, var(--surface-3) 55%, #2b2f33); border-radius: 14px; font-weight: 800; }
 .msg-av .av-img, .msg-av > div { box-shadow: 0 0 0 2px var(--bg); }
 .msg-row:has(> .msg-col > .msg-foot) .msg-av { margin-bottom: 20px; }
+
+.composer-field textarea { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: 16px; line-height: 1.4; padding: 13px 0; resize: none; max-height: 140px; overflow-y: auto; display: block; }
+.composer-field textarea::placeholder { color: var(--text-2); }

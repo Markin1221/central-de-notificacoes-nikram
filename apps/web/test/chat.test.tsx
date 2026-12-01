@@ -28,6 +28,17 @@ describe('conversa', () => {
     expect(screen.getByLabelText('Mensagem')).toHaveValue('');
   });
 
+  it('Shift+Enter pula linha e Enter envia', async () => {
+    const { api } = setup([m(1)], { reply: vi.fn(async () => m(6, { text: 'a\nb', from: { id: 9, is_bot: false, name: 'Eu' } })) });
+    await screen.findByText('msg 1');
+    const box = screen.getByLabelText('Mensagem');
+    await userEvent.type(box, 'a{Shift>}{Enter}{/Shift}b');
+    expect(api.reply).not.toHaveBeenCalled();
+    expect(box).toHaveValue('a\nb');
+    await userEvent.type(box, '{Enter}');
+    expect(api.reply).toHaveBeenCalledWith(1, 'a\nb', undefined);
+  });
+
   it('botão callback chama press', async () => {
     const { api } = setup([m(1, { reply_markup: { inline_keyboard: [[{ text: 'Sim', callback_data: 'y' }]] } })]);
     await userEvent.click(await screen.findByRole('button', { name: 'Sim' }));
