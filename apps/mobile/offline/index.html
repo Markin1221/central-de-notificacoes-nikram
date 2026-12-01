@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Central</title>
+<style>
+  html, body { height: 100%; margin: 0; background: #08110D; color: #E9EDEF; font-family: system-ui, -apple-system, sans-serif; }
+  main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; box-sizing: border-box; }
+  .dot { width: 72px; height: 72px; border-radius: 36px; background: #123D2A; display: flex; align-items: center; justify-content: center; color: #25D366; font-size: 34px; }
+  h1 { margin: 0; font-size: 24px; }
+  p { margin: 0; color: #8FA39A; max-width: 320px; line-height: 1.5; }
+  button { min-height: 48px; padding: 0 28px; border-radius: 24px; border: none; background: #25D366; color: #002B12; font-weight: 800; font-size: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="dot" aria-hidden="true">!</div>
+  <h1>Sem conexão</h1>
+  <p>Não deu pra falar com a Central. Confira a internet. Se o servidor estiver dormindo, ele acorda em alguns segundos.</p>
+  <button onclick="location.href = (window.CENTRAL_URL || '/')">Tentar de novo</button>
+</main>
+<script>try { window.CENTRAL_URL = (window.Capacitor && window.Capacitor.getServerUrl && window.Capacitor.getServerUrl()) || '/'; } catch (e) {}</script>
+</body>
+</html>

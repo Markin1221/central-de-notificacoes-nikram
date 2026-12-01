@@ -1,4 +1,5 @@
 import type { Api } from './api.ts';
+import { isNative, nativeDisablePush, nativeEnablePush, nativePushEnabled } from './native.ts';
 
 export interface PushEnv {
   userAgent: string;
@@ -9,7 +10,7 @@ export interface PushEnv {
   getRegistration: () => Promise<ServiceWorkerRegistration | undefined>;
 }
 
-export type PushSupport = 'ok' | 'needs-install' | 'unsupported' | 'denied';
+export type PushSupport = 'ok' | 'needs-install' | 'unsupported' | 'denied' | 'not-configured';
 
 function realEnv(): PushEnv {
   const nav = navigator as Navigator & { standalone?: boolean };
@@ -29,7 +30,9 @@ export const pushEnv = { current: realEnv };
 
 const isIOS = (ua: string) => /iPhone|iPad|iPod/.test(ua);
 
-export function pushSupport(env: PushEnv = pushEnv.current()): PushSupport {
+export function pushSupport(env?: PushEnv): PushSupport {
+  if (!env && isNative()) return 'ok';
+  env ??= pushEnv.current();
   if (isIOS(env.userAgent) && !env.standalone) return 'needs-install';
   if (!env.hasPush) return 'unsupported';
   if (env.permission === 'denied') return 'denied';
@@ -42,7 +45,9 @@ function b64ToBytes(b64: string) {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
-export async function enablePush(api: Api, env: PushEnv = pushEnv.current()): Promise<PushSupport> {
+export async function enablePush(api: Api, envIn?: PushEnv): Promise<PushSupport> {
+  if (!envIn && isNative()) return nativeEnablePush(api);
+  const env = envIn ?? pushEnv.current();
   const support = pushSupport(env);
   if (support !== 'ok') return support;
   if ((await env.requestPermission()) !== 'granted') return 'denied';
@@ -55,7 +60,9 @@ export async function enablePush(api: Api, env: PushEnv = pushEnv.current()): Pr
   return 'ok';
 }
 
-export async function disablePush(api: Api, env: PushEnv = pushEnv.current()) {
+export async function disablePush(api: Api, envIn?: PushEnv) {
+  if (!envIn && isNative()) return nativeDisablePush(api);
+  const env = envIn ?? pushEnv.current();
   const reg = await env.getRegistration();
   const sub = await reg?.pushManager.getSubscription();
   if (!sub) return;
@@ -63,7 +70,9 @@ export async function disablePush(api: Api, env: PushEnv = pushEnv.current()) {
   await sub.unsubscribe();
 }
 
-export async function isPushEnabled(env: PushEnv = pushEnv.current()) {
+export async function isPushEnabled(envIn?: PushEnv) {
+  if (!envIn && isNative()) return nativePushEnabled();
+  const env = envIn ?? pushEnv.current();
   if (pushSupport(env) !== 'ok' || env.permission !== 'granted') return false;
   const reg = await env.getRegistration();
   return !!(await reg?.pushManager.getSubscription());

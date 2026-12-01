@@ -7,6 +7,7 @@ import { Screen } from '../ui/Screen.tsx';
 import { Button } from '../ui/Button.tsx';
 
 const NOTE: Record<Exclude<PushSupport, 'ok'>, string> = {
+  'not-configured': 'As notificações do app Android ainda não estão ligadas no servidor (falta configurar o Firebase). Por enquanto, use o app pelo navegador para receber avisos.',
   'needs-install': '',
   denied: 'As notificações foram bloqueadas. Libere em Ajustes do aparelho › Central › Notificações e volte aqui.',
   unsupported: 'Este navegador não recebe notificações. No iPhone, use o Safari; no Android, o Chrome.',

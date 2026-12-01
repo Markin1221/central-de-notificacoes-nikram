@@ -8,12 +8,13 @@ import { createWebPushProvider } from './push/webpush.ts';
 import { startWebhookWorker } from './updates/webhook-worker.ts';
 import { startRetentionJob } from './limits/quotas.ts';
 import { createSmtpMailer } from './mail/mailer.ts';
+import { fcmFromEnv } from './push/fcm.ts';
 
 const config = loadConfig();
 const { db } = await connectDb(config.DATABASE_URL);
 const hub = new Hub();
 const vapid = await ensureVapidKeys(db, config);
-const app = createApp({ db, config, hub, push: [createWebPushProvider(vapid, config.VAPID_SUBJECT)], mailer: config.SMTP_URL ? createSmtpMailer(config.SMTP_URL, config.MAIL_FROM) : undefined });
+const app = createApp({ db, config, hub, push: [createWebPushProvider(vapid, config.VAPID_SUBJECT), ...[fcmFromEnv(config)].filter((p) => p !== null)], mailer: config.SMTP_URL ? createSmtpMailer(config.SMTP_URL, config.MAIL_FROM) : undefined });
 startWebhookWorker({ db, config, clock: () => new Date(), fetch });
 
 const server = serve({ fetch: app.fetch, port: config.PORT }, (i) => console.log(`central ouvindo na porta ${i.port}`));

@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { useEffect, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
+import { isNative, listenNotificationTaps } from './core/native.ts';
 import { useSession } from './core/session.ts';
 import { Login } from './screens/Login.tsx';
 import { Register } from './screens/Register.tsx';
@@ -27,8 +28,21 @@ function GuestOnly({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+function NativeTaps() {
+  const nav = useNavigate();
+  useEffect(() => {
+    if (!isNative()) return;
+    let off: () => void = () => {};
+    void listenNotificationTaps(nav).then((f) => { off = f; });
+    return () => off();
+  }, [nav]);
+  return null;
+}
+
 export function App() {
   return (
+    <>
+    <NativeTaps />
     <Routes>
       <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
       <Route path="/register" element={<Register />} />
@@ -43,5 +57,6 @@ export function App() {
       <Route path="/ajustes/aparencia" element={<Protected><Appearance /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }

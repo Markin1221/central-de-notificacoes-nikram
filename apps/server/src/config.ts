@@ -23,6 +23,7 @@ const ConfigSchema = z.object({
   VAPID_SUBJECT: z.string().default('mailto:admin@localhost'),
   WEBHOOK_MAX_ATTEMPTS: int(8),
   SMTP_URL: z.string().optional(),
+  FCM_SERVICE_ACCOUNT: z.string().optional(),
   MAIL_FROM: z.string().default('Central <no-reply@localhost>'),
   WEB_DIST: z.string().default(fileURLToPath(new URL('../../web/dist', import.meta.url))),
 });

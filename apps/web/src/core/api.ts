@@ -64,7 +64,7 @@ export function createApi(opts: ApiOptions = {}) {
     admin: { invite: () => call<{ code: string; url: string }>('POST', '/admin/invites', {}) },
     push: {
       vapid: () => call<{ publicKey: string }>('GET', '/push/vapid').then((r) => r.publicKey),
-      subscribe: (sub: WebPushSub) => call<void>('POST', '/push/subscriptions', { provider: 'webpush', ...sub }),
+      subscribe: (sub: WebPushSub | { provider: 'fcm'; token: string }) => call<void>('POST', '/push/subscriptions', 'provider' in sub ? sub : { provider: 'webpush', ...sub }),
       unsubscribe: (endpoint: string) => call<void>('DELETE', '/push/subscriptions', { endpoint }),
     },
   };
