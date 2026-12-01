@@ -60,7 +60,7 @@ function MessageItem({ m, botId, botName, quoted, first, last, enter, selected, 
   const note = m.type === 'notification' || high;
   const [copied, setCopied] = useState(false);
   const copy = async () => { try { await navigator.clipboard.writeText(m.text); setCopied(true); } catch { /* clipboard blocked */ } };
-  const shape = m.type === 'conversation' || m.type === 'notification';
+  const shape = (m.type === 'conversation' || m.type === 'notification') && typeof document !== 'undefined' && document.documentElement.dataset.bubble === 'shape';
   const cls = ['bubble', first && 'tail', last && 'end', note && 'note', high && 'high', m.priority === 'low' && 'low'].filter(Boolean).join(' ');
   return (
     <div data-msg={m.message_id} className={`msg-row ${mine ? 'mine' : 'bot'}${enter ? ' msg-enter' : ''}${selected ? ' selected' : ''}`} style={{ marginTop: first ? 14 : 2 }}>

@@ -1,11 +1,13 @@
 export type PresetId = 'A' | 'B' | 'C';
+export type BubbleStyle = 'flat' | 'shape' | 'pill' | 'outline';
+export const BUBBLE_STYLES: BubbleStyle[] = ['flat', 'shape', 'pill', 'outline'];
 export type HomeSection = 'pending' | 'conversations' | 'stats';
 export const HOME_SECTIONS: HomeSection[] = ['pending', 'conversations', 'stats'];
 
 export interface LayoutConfig {
   version: 1;
   preset: PresetId;
-  theme: { accent?: string; fontScale: number; radius: number; density: 'compact' | 'normal' | 'comfortable' };
+  theme: { accent?: string; fontScale: number; radius: number; density: 'compact' | 'normal' | 'comfortable'; bubble: BubbleStyle; bubbleColor?: string };
   nav: 'bottom' | 'rail' | 'auto';
   home: { sections: HomeSection[]; hidden: HomeSection[] };
   plugins: { disabled: string[] };
@@ -65,7 +67,7 @@ export function defaultLayout(preset: PresetId = 'A'): LayoutConfig {
   return {
     version: 1,
     preset,
-    theme: { fontScale: 1, radius: 1, density: 'normal' },
+    theme: { fontScale: 1, radius: 1, density: 'normal', bubble: 'flat' },
     nav: 'auto',
     home: { sections: [...PRESETS[preset].defaultSections], hidden: [] },
     plugins: { disabled: [] },
@@ -83,7 +85,9 @@ export function parseLayout(raw: unknown): LayoutConfig {
   const preset = oneOf(r.preset, ['A', 'B', 'C'] as const, 'A');
   const base = defaultLayout(preset);
   const t = obj(r.theme);
-  const accent = typeof t.accent === 'string' && /^#[0-9a-fA-F]{6}$/.test(t.accent) ? t.accent.toUpperCase() : undefined;
+  const hex = (v: unknown) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : undefined);
+  const accent = hex(t.accent);
+  const bubbleColor = hex(t.bubbleColor);
   const h = obj(r.home);
   const listed = strings(h.sections).filter((s): s is HomeSection => (HOME_SECTIONS as string[]).includes(s));
   const sections = [...new Set(listed)];
@@ -96,6 +100,8 @@ export function parseLayout(raw: unknown): LayoutConfig {
       fontScale: clamp(t.fontScale, 0.85, 1.3, 1),
       radius: clamp(t.radius, 0.5, 1.5, 1),
       density: oneOf(t.density, ['compact', 'normal', 'comfortable'] as const, 'normal'),
+      bubble: oneOf(t.bubble, BUBBLE_STYLES, 'flat'),
+      ...(bubbleColor ? { bubbleColor } : {}),
     },
     nav: oneOf(r.nav, ['bottom', 'rail', 'auto'] as const, 'auto'),
     home: { sections, hidden: strings(h.hidden).filter((s): s is HomeSection => (HOME_SECTIONS as string[]).includes(s)) },

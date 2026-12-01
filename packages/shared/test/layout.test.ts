@@ -33,3 +33,12 @@ describe('LayoutConfig', () => {
     expect(PRESETS.C.effects.depth).toBe(true);
   });
 });
+
+describe('balões', () => {
+  it('padrão é sem bolha e cor inválida é descartada', () => {
+    expect(parseLayout({}).theme.bubble).toBe('flat');
+    expect(parseLayout({ theme: { bubble: 'xyz', bubbleColor: 'azul' } }).theme).toMatchObject({ bubble: 'flat' });
+    expect(parseLayout({ theme: { bubbleColor: 'azul' } }).theme.bubbleColor).toBeUndefined();
+    expect(parseLayout({ theme: { bubble: 'shape', bubbleColor: '#3a7bd5' } }).theme).toMatchObject({ bubble: 'shape', bubbleColor: '#3A7BD5' });
+  });
+});

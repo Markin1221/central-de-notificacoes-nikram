@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { HOME_SECTIONS, PRESETS, type HomeSection, type LayoutConfig, type PresetId } from '@central/shared';
+import { HOME_SECTIONS, PRESETS, type BubbleStyle, type HomeSection, type LayoutConfig, type PresetId } from '@central/shared';
 import { useLayoutEditor } from '../theme/useLayoutEditor.ts';
 import { contrast } from '../theme/contrast.ts';
 import { listRendererTypes } from '../plugins/registry.ts';
@@ -9,6 +10,28 @@ import { IconBack } from '../ui/icons.tsx';
 
 const SWATCHES = ['#25D366', '#7C5CFF', '#FFB547', '#2DB7F5', '#FF5C8A', '#F5F5F5'];
 const SECTION_NAME: Record<HomeSection, string> = { pending: 'Precisam de você', conversations: 'Conversas', stats: 'Resumo' };
+const BUBBLES: [BubbleStyle, string][] = [['flat', 'Sem bolha'], ['shape', 'Segue o texto'], ['pill', 'Pílula'], ['outline', 'Contorno']];
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+function BubbleColor({ value, onChange }: { value?: string; onChange: (v: string | undefined) => void }) {
+  const [draft, setDraft] = useState(value ?? '');
+  useEffect(() => setDraft(value ?? ''), [value]);
+  const valid = HEX.test(draft);
+  return (
+    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+      <input type="color" aria-label="Escolher cor das suas mensagens" value={(value ?? '#2B2F33').toLowerCase()} onChange={(e) => onChange(e.target.value.toUpperCase())} style={{ width: 44, height: 44, border: 'none', background: 'none', padding: 0 }} />
+      <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span className="sr-only">Código hex da cor</span>
+        <input className="field" value={draft} placeholder="#3A7BD5" maxLength={7} spellCheck={false} autoCapitalize="characters" aria-invalid={draft !== '' && !valid}
+          onChange={(e) => { const v = e.target.value.startsWith('#') ? e.target.value : '#' + e.target.value; setDraft(v === '#' ? '' : v); if (HEX.test(v)) onChange(v.toUpperCase()); }}
+          style={{ width: 120, minHeight: 44, fontFamily: 'var(--font-mono)' }} />
+      </label>
+      {value && <button type="button" className="btn" style={{ minHeight: 40 }} onClick={() => onChange(undefined)}>Usar a padrão</button>}
+      {draft !== '' && !valid && <span role="alert" style={{ color: 'var(--danger)', fontSize: 13, width: '100%' }}>Use o formato #RRGGBB, por exemplo #3A7BD5.</span>}
+    </div>
+  );
+}
+
 const card = { display: 'flex', flexDirection: 'column' as const, gap: 12 };
 const h2 = { margin: 0, fontSize: 17 };
 
@@ -78,6 +101,13 @@ export function Appearance() {
           {cfg.theme.accent && <button type="button" className="btn" style={{ minHeight: 40 }} onClick={() => theme({ accent: undefined })}>Usar a do estilo</button>}
         </div>
         {lowContrast && <span role="alert" style={{ color: 'var(--danger)', fontSize: 13 }}>Essa cor tem pouco contraste com o fundo e pode ficar difícil de ver.</span>}
+      </section>
+
+      <section className="card" style={card} aria-labelledby="ap-bolha">
+        <h2 id="ap-bolha" style={h2}>Balões da conversa</h2>
+        <Segmented label="Formato dos balões" value={cfg.theme.bubble} options={BUBBLES} onChange={(v) => theme({ bubble: v })} />
+        <span style={{ fontSize: 14, fontWeight: 700 }}>Cor das suas mensagens</span>
+        <BubbleColor value={cfg.theme.bubbleColor} onChange={(v) => theme({ bubbleColor: v })} />
       </section>
 
       <section className="card" style={card} aria-labelledby="ap-tam">

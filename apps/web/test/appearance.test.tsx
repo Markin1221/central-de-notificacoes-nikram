@@ -36,6 +36,21 @@ describe('Aparência', () => {
     await waitFor(() => expect(api.layout.removeDevice).toHaveBeenCalled());
   });
 
+  it('formato dos balões e cor hex aplicam na hora', async () => {
+    const api = fakeApi();
+    renderApp({ initialPath: '/ajustes/aparencia', api });
+    expect(await screen.findByRole('radio', { name: 'Sem bolha' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(screen.getByRole('radio', { name: 'Segue o texto' }));
+    expect(document.documentElement.dataset.bubble).toBe('shape');
+    const hex = screen.getByLabelText('Código hex da cor');
+    await userEvent.type(hex, 'zz');
+    expect(screen.getByRole('alert')).toHaveTextContent('#RRGGBB');
+    await userEvent.clear(hex);
+    await userEvent.type(hex, '3a7bd5');
+    expect(document.documentElement.style.getPropertyValue('--bubble-mine')).toBe('#3A7BD5');
+    await waitFor(() => expect(api.layout.put).toHaveBeenCalledWith('account', expect.objectContaining({ theme: expect.objectContaining({ bubble: 'shape', bubbleColor: '#3A7BD5' }) }), undefined), { timeout: 2000 });
+  });
+
   it('cor de destaque com pouco contraste mostra aviso', async () => {
     renderApp({ initialPath: '/ajustes/aparencia', api: fakeApi() });
     fireEvent.change(await screen.findByLabelText('Cor personalizada'), { target: { value: '#0a1a12' } });

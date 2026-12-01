@@ -29,23 +29,31 @@ function outline(lines: Line[], radius: number) {
     if (Math.abs(lines[i].r - lines[i - 1].r) < radius) lines[i].r = lines[i - 1].r = Math.max(lines[i].r, lines[i - 1].r);
     if (Math.abs(lines[i].l - lines[i - 1].l) < radius) lines[i].l = lines[i - 1].l = Math.min(lines[i].l, lines[i - 1].l);
   }
+  // Where a wider line overhangs a narrower neighbour, the step sits at the wider line's own
+  // padded edge, so the overhang keeps padding under (or over) its text instead of being cut thin.
   const pts: [number, number][] = [];
   lines.forEach((ln, i) => {
-    if (i === 0) pts.push([ln.r, ln.t]);
-    else if (ln.r !== lines[i - 1].r) pts.push([lines[i - 1].r, ln.t], [ln.r, ln.t]);
+    if (i === 0) { pts.push([ln.r, ln.t]); return; }
+    const up = lines[i - 1];
+    if (ln.r === up.r) return;
+    const y = up.r > ln.r ? Math.min(up.b, ln.b - 4) : Math.max(ln.t, up.t + 4);
+    pts.push([up.r, y], [ln.r, y]);
   });
   const last = lines[lines.length - 1];
   pts.push([last.r, last.b], [last.l, last.b]);
   for (let i = lines.length - 1; i >= 0; i--) {
     const ln = lines[i];
-    if (i === 0) pts.push([ln.l, ln.t]);
-    else if (ln.l !== lines[i - 1].l) pts.push([ln.l, ln.t], [lines[i - 1].l, ln.t]);
+    if (i === 0) { pts.push([ln.l, ln.t]); break; }
+    const up = lines[i - 1];
+    if (ln.l === up.l) continue;
+    const y = ln.l < up.l ? Math.max(ln.t, up.t + 4) : Math.min(up.b, ln.b - 4);
+    pts.push([ln.l, y], [up.l, y]);
   }
   return roundedPath(pts, radius);
 }
 
 /** Bubble whose outline hugs each line of text: long / short / long lines give a matching silhouette. */
-export function ShapeBubble({ children, className, padX = 15, padY = 8, radius = 16, onClick }: { children: ReactNode; className?: string; padX?: number; padY?: number; radius?: number; onClick?: () => void }) {
+export function ShapeBubble({ children, className, padX = 15, padY = 7, radius = 16, onClick }: { children: ReactNode; className?: string; padX?: number; padY?: number; radius?: number; onClick?: () => void }) {
   const gid = 'g' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const box = useRef<HTMLDivElement>(null);
   const txt = useRef<HTMLSpanElement>(null);
@@ -81,7 +89,6 @@ export function ShapeBubble({ children, className, padX = 15, padY = 8, radius =
       const lines = rows.sort((a, b) => a.t - b.t).map((l) => ({ l: l.l - padX, r: l.r + padX, t: l.t - padY, b: l.b + padY }));
       if (!lines.length) return;
       lines[lines.length - 1].b += EXTRA_BOTTOM;
-      for (let i = 1; i < lines.length; i++) { const mid = (lines[i - 1].b + lines[i].t) / 2; lines[i - 1].b = mid; lines[i].t = mid; }
       setShape({ d: outline(lines, radius), w: base.width, h: base.height });
     };
     measure();

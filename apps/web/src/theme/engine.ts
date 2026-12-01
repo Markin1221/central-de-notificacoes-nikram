@@ -12,6 +12,14 @@ export function applyLayout(cfg: LayoutConfig, root: HTMLElement = document.docu
     root.style.setProperty('--on-accent', onAccentText(cfg.theme.accent));
     root.style.setProperty('--accent-soft', softOf(cfg.theme.accent));
   }
+  if (cfg.theme.bubbleColor) {
+    root.style.setProperty('--bubble-mine', cfg.theme.bubbleColor);
+    root.style.setProperty('--on-bubble-mine', onAccentText(cfg.theme.bubbleColor));
+  } else {
+    root.style.removeProperty('--bubble-mine');
+    root.style.removeProperty('--on-bubble-mine');
+  }
+  root.dataset.bubble = cfg.theme.bubble;
   root.style.setProperty('--font', `${p.fonts.body}, system-ui, -apple-system, sans-serif`);
   root.style.setProperty('--font-heading', `${p.fonts.heading}, system-ui, sans-serif`);
   root.style.setProperty('--font-mono', `${p.fonts.mono ?? 'ui-monospace'}, ui-monospace, monospace`);
