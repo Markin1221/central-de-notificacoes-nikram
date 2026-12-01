@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Message } from '@central/shared';
@@ -7,6 +7,7 @@ import { chronological, keys, upsertMessage, useBots, useMessages } from '../cor
 import { allowsReply, getRenderer } from '../plugins/registry.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { InlineButtons } from '../ui/InlineButtons.tsx';
+import { ShapeBubble } from '../ui/ShapeBubble.tsx';
 import { IconBack, IconSend } from '../ui/icons.tsx';
 import { clock } from '../ui/time.ts';
 import { useWide } from '../ui/useWide.ts';
@@ -15,12 +16,28 @@ import { ConversationsPane } from './Conversations.tsx';
 const STATUS: Record<string, string> = { webhook: 'online', polling: 'online', ws: 'online agora' };
 const GROUP_GAP = 5 * 60; // seconds: same sender within 5 min = same group
 
+const S = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+const IcReply = () => <svg {...S}><path d="M9 14L4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 6 6v5" /></svg>;
+const IcCopy = () => <svg {...S}><rect x="9" y="9" width="12" height="12" rx="2.5" /><path d="M5 15V5a2 2 0 0 1 2-2h8" /></svg>;
+const IcDown = () => <svg {...S}><path d="M6 9l6 6 6-6" /></svg>;
+const IcClose = () => <svg {...S} style={{ width: 20, height: 20 }}><path d="M6 6l12 12M18 6L6 18" /></svg>;
+const Ticks = () => <svg viewBox="0 0 18 12" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 6.5l3.2 3.2L10.5 2.5M7.5 9.2l.5.5L16.5 2.5" /></svg>;
+
 function dayLabel(unix: number) {
   const d = new Date(unix * 1000);
   const t = new Date();
   if (d.toDateString() === t.toDateString()) return 'Hoje';
   if (d.toDateString() === new Date(t.getTime() - 86_400_000).toDateString()) return 'Ontem';
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' });
+  return d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
+}
+
+function jumpTo(id: number) {
+  const el = document.querySelector<HTMLElement>(`[data-msg="${id}"]`);
+  if (!el) return;
+  el.scrollIntoView({ block: 'center' });
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
 }
 
 interface ItemProps {
@@ -29,34 +46,57 @@ interface ItemProps {
   botName: string;
   quoted?: Message;
   first: boolean;
+  last: boolean;
+  enter: boolean;
   selected: boolean;
   onSelect: () => void;
   onReply: (m: Message) => void;
 }
 
-function MessageItem({ m, botId, botName, quoted, first, selected, onSelect, onReply }: ItemProps) {
+function MessageItem({ m, botId, botName, quoted, first, last, enter, selected, onSelect, onReply }: ItemProps) {
   const mine = !m.from.is_bot;
   const R = getRenderer(m.type);
   const high = m.priority === 'high';
+  const note = m.type === 'notification' || high;
   const [copied, setCopied] = useState(false);
-  const copy = async () => { try { await navigator.clipboard.writeText(m.text); setCopied(true); } catch { /* ignore */ } };
+  const copy = async () => { try { await navigator.clipboard.writeText(m.text); setCopied(true); } catch { /* clipboard blocked */ } };
+  const shape = m.type === 'conversation' || m.type === 'notification';
+  const cls = ['bubble', first && 'tail', last && 'end', note && 'note', high && 'high', m.priority === 'low' && 'low'].filter(Boolean).join(' ');
   return (
-    <div data-msg={m.message_id} className={`msg-row ${mine ? 'mine' : 'bot'}`} style={{ marginTop: first ? 8 : 2 }}>
-      <div className="msg-stack">
-        <div className={`bubble${first ? ' tail' : ''}${high ? ' high' : ''}`} role="button" tabIndex={0} aria-expanded={selected} aria-label={undefined} onClick={onSelect} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(); } }}>
-          {high && <span className="tag">● Alta prioridade</span>}
-          {quoted && <span className="quote"><b>{quoted.from.is_bot ? botName : 'Você'}</b><span>{quoted.text}</span></span>}
-          <R message={m} botId={botId} />
-          <span className="meta">{m.edit_date ? 'editada · ' : ''}{clock(m.date)}</span>
+    <div data-msg={m.message_id} className={`msg-row ${mine ? 'mine' : 'bot'}${enter ? ' msg-enter' : ''}${selected ? ' selected' : ''}`} style={{ marginTop: first ? 14 : 2 }}>
+      {!mine && <div className="msg-av">{last && <Avatar name={botName} size={30} />}</div>}
+      <div className="msg-col">
+        <div className="msg-stack">
+          {shape && quoted && (
+            <>
+              <span className="reply-label"><IcReply />{mine ? `Você respondeu ${quoted.from.is_bot ? botName : 'a si mesmo'}` : `${botName} respondeu ${quoted.from.is_bot ? '' : 'você'}`.trim()}</span>
+              <button type="button" className="reply-ghost" onClick={() => jumpTo(quoted.message_id)} aria-label={`Ir para a mensagem citada de ${quoted.from.is_bot ? botName : 'você'}`}>{quoted.text}</button>
+            </>
+          )}
+          {shape ? (
+            <ShapeBubble className={[note && 'note', high && 'high', m.priority === 'low' && 'low'].filter(Boolean).join(' ')} radius={20} onClick={onSelect}>
+              {high && <span className="tag-in">Alta prioridade{'\n'}</span>}<span style={{ overflowWrap: 'anywhere' }}>{m.text}</span>
+            </ShapeBubble>
+          ) : <div className={cls} role="button" tabIndex={0} aria-expanded={selected} onClick={onSelect} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(); } }}>
+            {high && <span className="tag">Alta prioridade</span>}
+            {quoted && (
+              <button type="button" className="quote" onClick={(e) => { e.stopPropagation(); jumpTo(quoted.message_id); }} aria-label={`Ir para a mensagem citada de ${quoted.from.is_bot ? botName : 'você'}`}>
+                <IcReply /><b>{quoted.from.is_bot ? botName : 'Você'}</b><span>{quoted.text}</span>
+              </button>
+            )}
+            <R message={m} botId={botId} />
+            <span className="meta">{m.edit_date ? 'editada · ' : ''}{clock(m.date)}{mine && <Ticks />}</span>
+          </div>}
+          {!mine && <InlineButtons message={m} botId={botId} attached />}
         </div>
-        {!mine && <InlineButtons message={m} botId={botId} attached />}
+        {shape && (last || selected || m.edit_date) && <span className="msg-foot">{m.edit_date ? 'editada · ' : ''}{clock(m.date)}{mine && <Ticks />}</span>}
+        {selected && (
+          <div className="msg-actions">
+            {!mine && allowsReply(m) && <button type="button" onClick={() => onReply(m)}><IcReply />Responder</button>}
+            <button type="button" onClick={copy}><IcCopy />{copied ? 'Copiado' : 'Copiar'}</button>
+          </div>
+        )}
       </div>
-      {selected && (
-        <div className="msg-actions">
-          {!mine && allowsReply(m) && <button type="button" onClick={() => onReply(m)}>Responder</button>}
-          <button type="button" onClick={copy}>{copied ? 'Copiado' : 'Copiar'}</button>
-        </div>
-      )}
     </div>
   );
 }
@@ -74,19 +114,39 @@ export function Chat() {
   const [selected, setSelected] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const endRef = useRef<HTMLDivElement>(null);
+  const [away, setAway] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const seen = useRef<Set<number> | null>(null);
   const lastId = list.at(-1)?.message_id;
+  const lastMine = list.at(-1) ? !list.at(-1)!.from.is_bot : false;
   const lastRead = useRef<number | undefined>(undefined);
   const wide = useWide();
 
-  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [lastId]);
+  // Messages already loaded on first paint don't animate; ones that arrive later do.
+  if (seen.current === null && list.length) seen.current = new Set(list.map((m) => m.message_id));
+
+  const toBottom = (smooth = true) => {
+    const el = scrollRef.current;
+    if (el) el.scrollTo?.({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'instant' });
+  };
+  useLayoutEffect(() => {
+    if (!lastId) return;
+    if (!away || lastMine) toBottom(seen.current?.has(lastId) === false);
+    seen.current?.add(lastId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastId]);
   useEffect(() => {
     if (!lastId || lastRead.current === lastId) return;
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     lastRead.current = lastId;
     void api.read(botId, lastId).then(() => qc.invalidateQueries({ queryKey: keys.conversations })).catch(() => {});
   }, [api, botId, lastId, qc]);
+
+  function onScroll() {
+    const el = scrollRef.current;
+    if (el) setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 240);
+  }
 
   function startReply(m: Message) {
     setReplyTo(m);
@@ -105,77 +165,84 @@ export function Chat() {
       upsertMessage(qc, botId, m);
       setText('');
       setReplyTo(null);
-    } catch { setError('Não foi possível enviar. Tente de novo.'); }
+    } catch { setError('A mensagem não foi enviada. Confira a conexão e tente de novo.'); }
     finally { setSending(false); }
   }
 
   const name = bot?.name ?? 'Conversa';
+  const sameGroup = (a: Message | undefined, b: Message | undefined) =>
+    !!a && !!b && !a.reply_markup?.inline_keyboard?.length && a.from.is_bot === b.from.is_bot && Math.abs(b.date - a.date) <= GROUP_GAP && dayLabel(a.date) === dayLabel(b.date);
+
   return (
     <div style={{ display: 'flex', height: '100%' }}>
       {wide && <ConversationsPane activeId={botId} />}
       <div style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column' }}>
-        <header style={{ flexShrink: 0, zIndex: 5, background: 'var(--nav-bg)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', borderBottom: '1px solid var(--border)', padding: 'calc(8px + env(safe-area-inset-top)) 10px 8px', display: 'flex', alignItems: 'center', gap: 8 }}>
-          {!wide && <Link to="/conversas" aria-label="Voltar" style={{ color: 'var(--text)', width: 'var(--touch)', height: 'var(--touch)', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 999 }}><IconBack /></Link>}
-          <Avatar name={name} size={42} />
+        <header className="chat-head">
+          {!wide && <Link to="/conversas" aria-label="Voltar" className="icon-btn" style={{ width: 'var(--touch)', height: 'var(--touch)', color: 'var(--text)' }}><IconBack /></Link>}
+          {wide && <span style={{ width: 6 }} />}
+          <div className="av"><Avatar name={name} size={42} /></div>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <h1 style={{ margin: 0, fontSize: 17, fontWeight: 800, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</h1>
-            <span style={{ fontSize: 12.5, color: 'var(--text-2)', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, background: 'var(--accent)' }} />
-              {bot ? `bot · ${STATUS[bot.delivery_mode]}` : 'bot'}{bot?.muted ? ' · silenciado' : ''}
-            </span>
+            <h1>{name}</h1>
+            <span className="sub">{bot ? STATUS[bot.delivery_mode] : 'bot'}{bot?.muted ? ' · silenciado' : ''}</span>
           </div>
         </header>
 
-        <main onClick={(e) => { if (e.target === e.currentTarget) setSelected(null); }} style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '6px 12px 10px' }}>
-          <div style={{ width: '100%', maxWidth: 820, margin: '0 auto', display: 'flex', flexDirection: 'column' }}>
-            {q.hasNextPage && <button type="button" className="btn" style={{ alignSelf: 'center', marginTop: 8 }} onClick={() => q.fetchNextPage()} disabled={q.isFetchingNextPage}>Carregar anteriores</button>}
-            {q.isLoading && <p className="muted" style={{ textAlign: 'center' }}>Carregando…</p>}
-            {!q.isLoading && list.length === 0 && (
-              <div style={{ margin: '48px auto', textAlign: 'center', maxWidth: 300, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-                <Avatar name={name} size={64} />
-                <strong style={{ fontSize: 17 }}>Nenhuma mensagem ainda</strong>
-                <span className="muted" style={{ fontSize: 14 }}>Quando o {name} mandar algo, aparece aqui.</span>
+        <div className="chat-wall" style={{ flex: 1, minHeight: 0 }}>
+          <main ref={scrollRef} className="chat-scroll" onScroll={onScroll} onClick={(e) => { if (e.target === e.currentTarget || (e.target as HTMLElement).classList.contains('msg-list')) setSelected(null); }}>
+            <div className="msg-list" style={{ width: '100%', maxWidth: 820, margin: '0 auto', display: 'flex', flexDirection: 'column', minHeight: '100%', justifyContent: 'flex-end' }}>
+              {q.hasNextPage && <button type="button" className="btn" style={{ alignSelf: 'center', marginTop: 8 }} onClick={() => q.fetchNextPage()} disabled={q.isFetchingNextPage}>Carregar anteriores</button>}
+              {q.isLoading && <p className="muted" style={{ textAlign: 'center' }}>Carregando…</p>}
+              {!q.isLoading && list.length === 0 && (
+                <div className="chat-empty">
+                  <Avatar name={name} size={64} />
+                  <strong style={{ fontSize: 17 }}>Nenhuma mensagem ainda</strong>
+                  <span className="muted" style={{ fontSize: 14 }}>Quando {name} enviar uma notificação, ela aparece aqui.</span>
+                </div>
+              )}
+              {list.map((m, i) => {
+                const prev = list[i - 1];
+                const next = list[i + 1];
+                const day = dayLabel(m.date);
+                const newDay = !prev || dayLabel(prev.date) !== day;
+                return (
+                  <Fragment key={m.message_id}>
+                    {newDay && <div className="day-pill">{day}</div>}
+                    <MessageItem
+                      m={m}
+                      botId={botId}
+                      botName={name}
+                      quoted={m.reply_to_message_id ? byId.get(m.reply_to_message_id) : undefined}
+                      first={!sameGroup(prev, m)}
+                      last={!sameGroup(m, next)}
+                      enter={seen.current !== null && !seen.current.has(m.message_id)}
+                      selected={selected === m.message_id}
+                      onSelect={() => setSelected((s) => (s === m.message_id ? null : m.message_id))}
+                      onReply={startReply}
+                    />
+                  </Fragment>
+                );
+              })}
+            </div>
+          </main>
+          {away && <button type="button" className="to-bottom" aria-label="Ir para a última mensagem" onClick={() => toBottom()}><IcDown /></button>}
+        </div>
+
+        <form onSubmit={send} className="composer-bar">
+          <div className="composer-inner">
+            {replyTo && (
+              <div className="reply-card">
+                <span className="quote"><IcReply /><b>Respondendo a {replyTo.from.is_bot ? name : 'você'}</b><span>{replyTo.text}</span></span>
+                <button type="button" className="icon-btn" aria-label="Cancelar resposta" onClick={() => setReplyTo(null)}><IcClose /></button>
               </div>
             )}
-            {list.map((m, i) => {
-              const prev = list[i - 1];
-              const day = dayLabel(m.date);
-              const newDay = !prev || dayLabel(prev.date) !== day;
-              const first = newDay || prev.from.is_bot !== m.from.is_bot || m.date - prev.date > GROUP_GAP;
-              return (
-                <Fragment key={m.message_id}>
-                  {newDay && <div className="day-pill">{day}</div>}
-                  <MessageItem
-                    m={m}
-                    botId={botId}
-                    botName={name}
-                    quoted={m.reply_to_message_id ? byId.get(m.reply_to_message_id) : undefined}
-                    first={first}
-                    selected={selected === m.message_id}
-                    onSelect={() => setSelected((s) => (s === m.message_id ? null : m.message_id))}
-                    onReply={startReply}
-                  />
-                </Fragment>
-              );
-            })}
-            <div ref={endRef} style={{ height: 4 }} />
-          </div>
-        </main>
-
-        <form onSubmit={send} style={{ flexShrink: 0, width: '100%', maxWidth: 848, margin: '0 auto', padding: '6px 10px 10px', display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {replyTo && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: '6px 6px 6px 12px' }}>
-              <span className="quote" style={{ flex: 1, minWidth: 0, margin: 0 }}><b>Respondendo a {replyTo.from.is_bot ? name : 'você'}</b><span>{replyTo.text}</span></span>
-              <button type="button" aria-label="Cancelar resposta" onClick={() => setReplyTo(null)} style={{ width: 40, height: 40, borderRadius: 20, border: 'none', background: 'transparent', color: 'var(--text-2)', fontSize: 20 }}>×</button>
+            {error && <span role="alert" style={{ color: 'var(--danger)', fontSize: 13, padding: '0 6px' }}>{error}</span>}
+            <div className="composer">
+              <div className="composer-field">
+                <label htmlFor="msg" className="sr-only">Mensagem</label>
+                <input id="msg" ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} placeholder={`Mensagem para ${name}`} autoComplete="off" enterKeyHint="send" />
+              </div>
+              <button type="submit" className="send-btn" aria-label="Enviar" disabled={sending || !text.trim()}><IconSend /></button>
             </div>
-          )}
-          {error && <span role="alert" style={{ color: 'var(--danger)', fontSize: 13 }}>{error}</span>}
-          <div className="composer">
-            <div className="composer-field">
-              <label htmlFor="msg" className="sr-only">Mensagem</label>
-              <input id="msg" ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} placeholder="Mensagem" autoComplete="off" enterKeyHint="send" />
-            </div>
-            <button type="submit" className="send-btn" aria-label="Enviar" disabled={sending || !text.trim()}><IconSend /></button>
           </div>
         </form>
       </div>

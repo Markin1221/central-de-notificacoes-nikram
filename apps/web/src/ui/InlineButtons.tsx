@@ -26,12 +26,12 @@ export function InlineButtons({ message, botId, attached = false }: { message: M
             if ('url' in b) {
               const href = safeUrl(b.url);
               return href
-                ? <a key={j} className={btnClass(false)} href={href} target="_blank" rel="noopener noreferrer" style={{ ...style, textDecoration: 'none' }}>{b.text} <span aria-hidden="true">↗</span></a>
+                ? <a key={j} className={btnClass(false)} href={href} target="_blank" rel="noopener noreferrer" style={{ ...style, textDecoration: 'none' }}>{b.text} <span className="ext" aria-hidden="true">↗</span></a>
                 : <span key={j} className={btnClass(false)} aria-disabled="true" style={style}>{b.text}</span>;
             }
             const chosen = state.done === b.callback_data;
             return (
-              <button key={j} type="button" className={btnClass(i === 0 && j === 0)} style={style} disabled={!!state.busy && !state.done} aria-busy={state.busy === b.callback_data && !state.done ? true : undefined} onClick={() => press(b.callback_data)}>
+              <button key={j} type="button" className={btnClass(i === 0 && j === 0) + (attached && chosen ? ' chosen' : '')} style={style} disabled={!!state.busy && !state.done} aria-busy={state.busy === b.callback_data && !state.done ? true : undefined} onClick={() => press(b.callback_data)}>
                 {chosen && <span aria-hidden="true">✓</span>}{b.text}
               </button>
             );
