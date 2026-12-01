@@ -42,11 +42,16 @@ describe('conversa', () => {
 
   it('notification não oferece Responder; conversation oferece', async () => {
     setup([m(1, { type: 'notification', text: 'aviso' }), m(2, { text: 'pergunta' })]);
-    const aviso = (await screen.findByText('aviso')).closest('[data-msg]') as HTMLElement;
+    await userEvent.click(await screen.findByText('aviso'));
+    const aviso = screen.getByText('aviso').closest('[data-msg]') as HTMLElement;
+    expect(within(aviso).getByRole('button', { name: 'Copiar' })).toBeInTheDocument();
     expect(within(aviso).queryByRole('button', { name: 'Responder' })).toBeNull();
+    expect(screen.queryAllByRole('button', { name: 'Responder' })).toHaveLength(0);
+    await userEvent.click(screen.getByText('pergunta'));
     const perg = screen.getByText('pergunta').closest('[data-msg]') as HTMLElement;
     await userEvent.click(within(perg).getByRole('button', { name: 'Responder' }));
     expect(screen.getByText(/Respondendo a/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Mensagem')).toHaveFocus();
   });
 
   it('texto gigante sem espaços quebra e muitos botões ficam com 44px+', async () => {
@@ -54,12 +59,12 @@ describe('conversa', () => {
     setup([m(1, { text: 'x'.repeat(5000), reply_markup: { inline_keyboard: rows } })]);
     const text = await screen.findByText('x'.repeat(5000));
     expect(text).toHaveStyle({ overflowWrap: 'anywhere' });
-    for (const b of screen.getAllByRole('button', { name: /Opção/ })) expect(b).toHaveClass('btn');
+    for (const b of screen.getAllByRole('button', { name: /Opção/ })) expect(b).toHaveClass('kb-btn');
   });
 
   it('mostra separador de dia e prioridade alta', async () => {
     setup([m(1, { priority: 'high', text: 'urgente' })]);
     expect(await screen.findByText('Hoje')).toBeInTheDocument();
-    expect(screen.getByText('Alta')).toBeInTheDocument();
+    expect(screen.getByText(/Alta prioridade/)).toBeInTheDocument();
   });
 });
