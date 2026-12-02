@@ -6,6 +6,11 @@ export class ApiError extends Error {
 
 export interface ApiOptions { baseUrl?: string; fetch?: typeof fetch; onUnauthorized?: () => void }
 
+export interface AdminStats { users: number; admins: number; disabled: number; bots: number; messages_24h: number; messages_7d: number; push_devices: number; pending_updates: number; bots_with_errors_24h: number }
+export interface AdminUser { id: number; email: string; name: string; role: 'admin' | 'user'; plan: 'free' | 'premium'; disabled: boolean; created_at: string; bots: number; messages_24h: number; locked?: boolean }
+export interface AdminInvite { code: string; url: string; expires_at: string; used_by: string | null; status: 'active' | 'used' }
+export interface AdminConfig { registration: 'open' | 'invite' | 'closed'; public_url: string; max_text_length: number; max_payload_bytes: number; bot_rate_per_min: number; user_rate_per_min: number; max_bots_per_user: number; max_msgs_per_day: number; retention_days: number; webhook_max_attempts: number; monetization: 'on' | 'off'; mail: boolean; fcm: boolean }
+
 export type WebPushSub = { endpoint: string; keys: { p256dh: string; auth: string } };
 
 export function createApi(opts: ApiOptions = {}) {
@@ -61,7 +66,17 @@ export function createApi(opts: ApiOptions = {}) {
       put: (scope: 'account' | 'device', config: LayoutConfig, deviceId?: string) => call<void>('PUT', '/layout', { scope, device_id: deviceId, config }),
       removeDevice: (deviceId: string) => call<void>('DELETE', `/layout?scope=device&device=${encodeURIComponent(deviceId)}`),
     },
-    admin: { invite: () => call<{ code: string; url: string }>('POST', '/admin/invites', {}) },
+    admin: {
+      invite: () => call<{ code: string; url: string }>('POST', '/admin/invites', {}),
+      stats: () => call<AdminStats>('GET', '/admin/stats'),
+      users: (q = '') => call<{ users: AdminUser[] }>('GET', `/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`).then((r) => r.users),
+      updateUser: (id: number, patch: Partial<Pick<AdminUser, 'role' | 'plan' | 'disabled'>>) => call<{ user: AdminUser }>('PATCH', `/admin/users/${id}`, patch).then((r) => r.user),
+      deleteUser: (id: number) => call<void>('DELETE', `/admin/users/${id}`),
+      setPassword: (id: number, password: string) => call<void>('POST', `/admin/users/${id}/password`, { password }),
+      invites: () => call<{ invites: AdminInvite[] }>('GET', '/admin/invites').then((r) => r.invites),
+      revokeInvite: (code: string) => call<void>('DELETE', `/admin/invites/${encodeURIComponent(code)}`),
+      config: () => call<AdminConfig>('GET', '/admin/config'),
+    },
     push: {
       vapid: () => call<{ publicKey: string }>('GET', '/push/vapid').then((r) => r.publicKey),
       subscribe: (sub: WebPushSub | { provider: 'fcm'; token: string }) => call<void>('POST', '/push/subscriptions', 'provider' in sub ? sub : { provider: 'webpush', ...sub }),

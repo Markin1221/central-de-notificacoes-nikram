@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, gt, isNull } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { sessions, users } from '../db/schema.ts';
 
@@ -18,7 +18,7 @@ export async function createSession(db: Db, userId: number, kind: 'cookie' | 'be
 
 export async function findSessionUser(db: Db, id: string, now: Date) {
   const r = await db.select({ user: users }).from(sessions).innerJoin(users, eq(users.id, sessions.userId))
-    .where(and(eq(sessions.id, id), gt(sessions.expiresAt, now))).limit(1);
+    .where(and(eq(sessions.id, id), gt(sessions.expiresAt, now), isNull(users.disabledAt))).limit(1);
   return r[0]?.user ?? null;
 }
 

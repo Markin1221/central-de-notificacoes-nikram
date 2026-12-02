@@ -8,6 +8,7 @@ export const users = pgTable('users', {
   role: text('role', { enum: ['admin', 'user'] }).notNull().default('user'),
   plan: text('plan', { enum: ['free', 'premium'] }).notNull().default('free'),
   emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+  disabledAt: timestamp('disabled_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

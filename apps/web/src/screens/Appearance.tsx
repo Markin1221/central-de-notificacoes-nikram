@@ -22,7 +22,7 @@ function BubbleColor({ value, onChange }: { value?: string; onChange: (v: string
       <input type="color" aria-label="Escolher cor das suas mensagens" value={(value ?? '#2B2F33').toLowerCase()} onChange={(e) => onChange(e.target.value.toUpperCase())} style={{ width: 44, height: 44, border: 'none', background: 'none', padding: 0 }} />
       <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <span className="sr-only">Código hex da cor</span>
-        <input className="field" value={draft} placeholder="#3A7BD5" maxLength={7} spellCheck={false} autoCapitalize="characters" aria-invalid={draft !== '' && !valid}
+        <input className="input" value={draft} placeholder="#3A7BD5" maxLength={7} spellCheck={false} autoCapitalize="characters" aria-invalid={draft !== '' && !valid}
           onChange={(e) => { const v = e.target.value.startsWith('#') ? e.target.value : '#' + e.target.value; setDraft(v === '#' ? '' : v); if (HEX.test(v)) onChange(v.toUpperCase()); }}
           style={{ width: 120, minHeight: 44, fontFamily: 'var(--font-mono)' }} />
       </label>

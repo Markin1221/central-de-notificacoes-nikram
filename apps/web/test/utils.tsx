@@ -20,7 +20,19 @@ export function fakeApi(over: Omit<Partial<Api>, 'me'> & { me?: UserDto | null }
     bots: { list: vi.fn(async () => []), create: vi.fn(), update: vi.fn(), regenerate: vi.fn(), remove: vi.fn() },
     conversations: vi.fn(async () => []), messages: vi.fn(async () => []), reply: vi.fn(), press: vi.fn(async () => ({ callback_query_id: 'x' })), read: vi.fn(async () => {}),
     layout: { get: vi.fn(async () => ({ account: null, device: null })), put: vi.fn(async () => {}), removeDevice: vi.fn(async () => {}) },
-    admin: { invite: vi.fn(async () => ({ code: 'abc', url: 'https://x/register?invite=abc' })) },
+    admin: {
+      invite: vi.fn(async () => ({ code: 'abc', url: 'https://x/register?invite=abc' })),
+      stats: vi.fn(async () => ({ users: 3, admins: 1, disabled: 1, bots: 4, messages_24h: 120, messages_7d: 900, push_devices: 2, pending_updates: 0, bots_with_errors_24h: 1 })),
+      users: vi.fn(async () => [
+        { id: 1, email: 'eu@x.com', name: 'Nikram', role: 'admin', plan: 'free', disabled: false, created_at: '2026-11-29T12:00:00Z', bots: 2, messages_24h: 100 },
+        { id: 2, email: 'joao@x.com', name: 'João', role: 'user', plan: 'free', disabled: false, created_at: '2026-11-30T12:00:00Z', bots: 1, messages_24h: 20 },
+      ]),
+      updateUser: vi.fn(async (id: number, p: object) => ({ id, email: 'joao@x.com', name: 'João', role: 'user', plan: 'free', disabled: false, created_at: '2026-11-30T12:00:00Z', bots: 1, messages_24h: 20, ...p })),
+      deleteUser: vi.fn(async () => {}), setPassword: vi.fn(async () => {}),
+      invites: vi.fn(async () => [{ code: 'abc', url: 'https://x/register?invite=abc', expires_at: '2026-12-09T12:00:00Z', used_by: null, status: 'active' }]),
+      revokeInvite: vi.fn(async () => {}),
+      config: vi.fn(async () => ({ registration: 'invite', public_url: 'https://x', max_text_length: 4096, max_payload_bytes: 16384, bot_rate_per_min: 0, user_rate_per_min: 0, max_bots_per_user: 0, max_msgs_per_day: 0, retention_days: 0, webhook_max_attempts: 8, monetization: 'off', mail: false, fcm: false })),
+    },
     push: { vapid: vi.fn(async () => 'BKEY'), subscribe: vi.fn(async () => {}), unsubscribe: vi.fn(async () => {}) },
   };
   for (const [k, v] of Object.entries(over)) if (k !== 'me') api[k] = typeof v === 'object' && !vi.isMockFunction(v) ? { ...api[k], ...v } : v;

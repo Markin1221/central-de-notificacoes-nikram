@@ -19,6 +19,7 @@ import { mountStatic } from './static.ts';
 import type { Mailer } from './mail/mailer.ts';
 import { mailRoutes } from './mail/routes.ts';
 import { layoutRoutes } from './layout/routes.ts';
+import { adminRoutes } from './admin/routes.ts';
 
 export interface Deps {
   db: Db;
@@ -58,6 +59,7 @@ export function createApp(input: Omit<Deps, 'clock' | 'limits'> & { clock?: () =
   api.route('/', pushRoutes as any);
   api.route('/', mailRoutes as any);
   api.route('/', layoutRoutes as any);
+  api.route('/', adminRoutes as any);
   app.route('/api/v1', api);
   app.route('/', botApiRoutes);
   mountStatic(app, deps.config.WEB_DIST);

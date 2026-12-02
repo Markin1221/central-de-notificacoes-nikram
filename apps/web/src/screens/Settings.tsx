@@ -67,7 +67,12 @@ export function Settings() {
         <span><strong style={{ fontSize: 17 }}>Aparência</strong><br /><span className="muted" style={{ fontSize: 13 }}>Estilo, cores, tamanhos e navegação</span></span>
         <span aria-hidden="true" className="muted" style={{ fontSize: 22 }}>›</span>
       </Link>
-      {user?.role === 'admin' && <InviteCard />}
+      {user?.role === 'admin' && (
+        <Link to="/ajustes/admin" className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', textDecoration: 'none', color: 'var(--text)', minHeight: 64 }}>
+          <span><strong style={{ fontSize: 17 }}>Administração</strong><br /><span className="muted" style={{ fontSize: 13 }}>Usuários, convites, números e limites</span></span>
+          <span aria-hidden="true" className="muted" style={{ fontSize: 22 }}>›</span>
+        </Link>
+      )}
       <section className="card" aria-labelledby="c" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h2 id="c" style={{ margin: 0, fontSize: 17 }}>Conta</h2>
         {user && <span className="muted">{user.name} · {user.email}</span>}
@@ -75,25 +80,5 @@ export function Settings() {
       </section>
       <p className="muted" style={{ textAlign: 'center', fontSize: 12 }}>Central v0.1</p>
     </Screen>
-  );
-}
-
-function InviteCard() {
-  const api = useApi();
-  const [url, setUrl] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
-  async function gen() {
-    setBusy(true);
-    try { setUrl((await api.admin.invite()).url); setCopied(false); } finally { setBusy(false); }
-  }
-  return (
-    <section className="card" aria-labelledby="inv" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <h2 id="inv" style={{ margin: 0, fontSize: 17 }}>Convidar alguém</h2>
-      <span className="muted" style={{ fontSize: 13 }}>O link vale por 7 dias e serve para uma pessoa.</span>
-      {url && <code style={{ background: 'var(--bg)', borderRadius: 14, padding: '10px 12px', overflowWrap: 'anywhere', color: 'var(--accent)', fontSize: 13 }}>{url}</code>}
-      {url && <Button onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); } catch { /* ignore */ } }}>{copied ? 'Copiado' : 'Copiar link'}</Button>}
-      <Button variant={url ? 'default' : 'primary'} loading={busy} onClick={gen}>Gerar convite</Button>
-    </section>
   );
 }

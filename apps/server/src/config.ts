@@ -9,6 +9,8 @@ const ConfigSchema = z.object({
   PORT: int(3000),
   PUBLIC_URL: z.string().default('http://localhost:3000'),
   REGISTRATION: z.enum(['open', 'invite', 'closed']).default('open'),
+  /** Comma-separated emails that are always admin (can register without invite, can't be demoted/disabled from the panel). */
+  ADMIN_EMAILS: z.string().default(''),
   MAX_TEXT_LENGTH: int(4096),
   MAX_PAYLOAD_BYTES: int(16384),
   BOT_RATE_PER_MIN: int(0),

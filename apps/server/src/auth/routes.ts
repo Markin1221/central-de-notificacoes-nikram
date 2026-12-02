@@ -1,3 +1,4 @@
+import { isEnvAdmin } from '../admin/bootstrap.ts';
 import { Hono } from 'hono';
 import { setCookie, deleteCookie } from 'hono/cookie';
 import { z } from 'zod';
@@ -23,17 +24,18 @@ authRoutes.post('/auth/register', async (c) => {
   const now = clock();
   const [{ n }] = await db.select({ n: count() }).from(users);
   const first = n === 0;
-  if (!first && config.REGISTRATION === 'closed') throw new ApiError(403, 'Registration is closed');
+  const boss = isEnvAdmin(config, body.email);
+  if (!first && !boss && config.REGISTRATION === 'closed') throw new ApiError(403, 'Registration is closed');
   const user = await db.transaction(async (tx) => {
-    if (!first && config.REGISTRATION === 'invite') {
+    if (!first && !boss && config.REGISTRATION === 'invite') {
       if (!body.invite) throw new ApiError(403, 'Invite required');
       const inv = await tx.select().from(invites).where(and(eq(invites.code, body.invite), isNull(invites.usedBy), gt(invites.expiresAt, now))).for('update');
       if (!inv.length) throw new ApiError(403, 'Invalid invite');
     }
     const exists = await tx.select({ id: users.id }).from(users).where(eq(users.email, body.email));
     if (exists.length) throw new ApiError(409, 'Email already registered');
-    const [u] = await tx.insert(users).values({ email: body.email, name: body.name, passwordHash: await hashPassword(body.password), role: first ? 'admin' : 'user' }).returning();
-    if (!first && config.REGISTRATION === 'invite') await tx.update(invites).set({ usedBy: u.id }).where(eq(invites.code, body.invite!));
+    const [u] = await tx.insert(users).values({ email: body.email, name: body.name, passwordHash: await hashPassword(body.password), role: first || boss ? 'admin' : 'user' }).returning();
+    if (!first && !boss && config.REGISTRATION === 'invite') await tx.update(invites).set({ usedBy: u.id }).where(eq(invites.code, body.invite!));
     return u;
   });
   await startCookie(c, user.id);
@@ -46,6 +48,7 @@ async function checkLogin(c: any) {
   const body = validate(Login, await readJson(c));
   const [u] = await db.select().from(users).where(eq(users.email, body.email));
   if (!u || !(await verifyPassword(u.passwordHash, body.password))) throw new ApiError(401, 'Invalid email or password');
+  if (u.disabledAt) throw new ApiError(403, 'Account disabled');
   return u as User;
 }
 
