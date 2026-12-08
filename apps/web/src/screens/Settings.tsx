@@ -46,7 +46,7 @@ export function Settings() {
       const r = await enablePush(api);
       if (r === 'ok') setEnabled(true);
       else setMsg(r === 'needs-install' ? null : NOTE[r]);
-    } catch { setMsg('Não deu pra ativar agora. Tente de novo.'); }
+    } catch (e) { setMsg(`Não deu pra ativar agora. Tente de novo. (detalhe: ${e instanceof Error ? e.name + ': ' + e.message : String(e)})`); }
     finally { setBusy(false); }
   }
 
