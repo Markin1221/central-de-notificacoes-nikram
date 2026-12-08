@@ -15,6 +15,8 @@ import { Forgot, Reset, Verify } from './screens/Recover.tsx';
 import { Appearance } from './screens/Appearance.tsx';
 import './plugins/builtin.tsx';
 import { AppShell } from './ui/AppShell.tsx';
+import { Roteiro } from './screens/Roteiro.tsx';
+import { RememberPlace } from './core/lastPlace.ts';
 
 function Protected({ children }: { children: ReactNode }) {
   const status = useSession((s) => s.status);
@@ -45,6 +47,7 @@ export function App() {
   return (
     <>
     <NativeTaps />
+    <RememberPlace />
     <Routes>
       <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
       <Route path="/register" element={<Register />} />
@@ -55,6 +58,7 @@ export function App() {
       <Route path="/conversas" element={<Protected><Conversations /></Protected>} />
       <Route path="/c/:botId" element={<Protected><Chat /></Protected>} />
       <Route path="/bots" element={<Protected><Bots /></Protected>} />
+      <Route path="/roteiro" element={<Protected><Roteiro /></Protected>} />
       <Route path="/ajustes" element={<Protected><Settings /></Protected>} />
       <Route path="/ajustes/api" element={<Protected><ApiDocs /></Protected>} />
       <Route path="/ajustes/admin" element={<Protected><Admin /></Protected>} />

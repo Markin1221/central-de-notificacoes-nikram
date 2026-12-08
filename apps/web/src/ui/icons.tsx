@@ -3,6 +3,7 @@ export const IconHome = () => <svg {...P}><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1
 export const IconChat = () => <svg {...P}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>;
 export const IconBot = () => <svg {...P}><rect x="4" y="8" width="16" height="12" rx="4" /><path d="M12 4v4M9 14h.01M15 14h.01" /></svg>;
 export const IconSettings = () => <svg {...P}><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" /></svg>;
+export const IconRoteiro = () => <svg {...P}><path d="M4 21V4M4 4h11l-2 4 2 4H4" /></svg>;
 export const IconBack = () => <svg {...P}><path d="M15 18l-6-6 6-6" /></svg>;
 export const IconSend = () => <svg {...P} strokeWidth={2.4}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 export const IconMuted = () => <svg {...P} style={{ width: 16, height: 16 }}><path d="M6 8a6 6 0 0 1 9.3-5M18 8c0 7 3 8 3 8H8M10 20a2 2 0 0 0 4 0M3 3l18 18" /></svg>;

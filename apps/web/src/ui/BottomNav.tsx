@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router';
 import { useConversations } from '../core/queries.ts';
-import { IconBot, IconChat, IconHome, IconSettings } from './icons.tsx';
+import { IconBot, IconChat, IconHome, IconRoteiro, IconSettings } from './icons.tsx';
 
 export const NAV = [
   { to: '/', label: 'Início', Icon: IconHome, end: true },
   { to: '/conversas', label: 'Conversas', Icon: IconChat },
   { to: '/bots', label: 'Bots', Icon: IconBot },
+  { to: '/roteiro', label: 'Roteiro', Icon: IconRoteiro },
   { to: '/ajustes', label: 'Ajustes', Icon: IconSettings },
 ];
 
