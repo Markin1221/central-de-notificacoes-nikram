@@ -22,7 +22,8 @@ const ConfigSchema = z.object({
   CORS_ORIGINS: z.string().default(''),
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
-  VAPID_SUBJECT: z.string().default('mailto:admin@localhost'),
+  /** Contact sent to push services. Apple rejects localhost addresses; empty = first ADMIN_EMAILS or PUBLIC_URL. */
+  VAPID_SUBJECT: z.string().default(''),
   WEBHOOK_MAX_ATTEMPTS: int(8),
   SMTP_URL: z.string().optional(),
   FCM_SERVICE_ACCOUNT: z.string().optional(),

@@ -1,3 +1,4 @@
+import { ApiDocs } from './screens/ApiDocs.tsx';
 import { Admin } from './screens/Admin.tsx';
 import { useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
@@ -55,6 +56,7 @@ export function App() {
       <Route path="/c/:botId" element={<Protected><Chat /></Protected>} />
       <Route path="/bots" element={<Protected><Bots /></Protected>} />
       <Route path="/ajustes" element={<Protected><Settings /></Protected>} />
+      <Route path="/ajustes/api" element={<Protected><ApiDocs /></Protected>} />
       <Route path="/ajustes/admin" element={<Protected><Admin /></Protected>} />
       <Route path="/ajustes/aparencia" element={<Protected><Appearance /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />

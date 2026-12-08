@@ -298,3 +298,22 @@ code, pre { font-family: var(--font-mono, ui-monospace, monospace); }
 .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .input[aria-invalid="true"] { border-color: var(--danger); }
 .adm-tabs button { flex: 1 1 0; padding: 0 8px; font-size: 13.5px; }
+
+/* ---------- Docs reader ---------- */
+.doc { padding: 4px 20px 20px; line-height: 1.6; font-size: 15px; overflow-wrap: anywhere; }
+.doc h1 { font-size: 24px; margin: 18px 0 8px; line-height: 1.25; }
+.doc h2 { font-size: 20px; margin: 28px 0 8px; padding-top: 18px; border-top: 1px solid var(--border); scroll-margin-top: 12px; }
+.doc h3 { font-size: 16.5px; margin: 22px 0 6px; scroll-margin-top: 12px; }
+.doc p, .doc li { color: var(--text); }
+.doc a { color: var(--accent); }
+.doc hr { display: none; }
+.doc blockquote { margin: 12px 0; padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); color: var(--text); }
+.doc blockquote p { margin: 0; }
+.doc code { font-family: var(--font-mono); font-size: .88em; background: var(--surface-2); padding: 2px 6px; border-radius: 6px; }
+.doc pre { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; overflow-x: auto; overflow-wrap: normal; }
+.doc pre code { background: none; padding: 0; font-size: 13px; line-height: 1.5; white-space: pre; }
+.doc table { width: 100%; border-collapse: collapse; font-size: 14px; display: block; overflow-x: auto; }
+.doc th, .doc td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.doc th { color: var(--text-2); font-weight: 700; white-space: nowrap; }
+.adm-actions a.btn { flex: 1 1 180px; text-decoration: none; display: flex; align-items: center; justify-content: center; }
+.doc td, .doc th { overflow-wrap: normal; word-break: normal; min-width: 90px; } .doc td code { white-space: nowrap; }

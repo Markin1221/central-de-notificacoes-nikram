@@ -3,7 +3,7 @@ import { createApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { connectDb } from './db/client.ts';
 import { Hub } from './realtime/hub.ts';
-import { ensureVapidKeys } from './push/vapid.ts';
+import { ensureVapidKeys, vapidSubject } from './push/vapid.ts';
 import { ensureEnvAdmins } from './admin/bootstrap.ts';
 import { createWebPushProvider } from './push/webpush.ts';
 import { startWebhookWorker } from './updates/webhook-worker.ts';
@@ -16,7 +16,7 @@ const { db } = await connectDb(config.DATABASE_URL);
 const hub = new Hub();
 const vapid = await ensureVapidKeys(db, config);
 await ensureEnvAdmins(db, config);
-const app = createApp({ db, config, hub, push: [createWebPushProvider(vapid, config.VAPID_SUBJECT), ...[fcmFromEnv(config)].filter((p) => p !== null)], mailer: config.SMTP_URL ? createSmtpMailer(config.SMTP_URL, config.MAIL_FROM) : undefined });
+const app = createApp({ db, config, hub, push: [createWebPushProvider(vapid, vapidSubject(config)), ...[fcmFromEnv(config)].filter((p) => p !== null)], mailer: config.SMTP_URL ? createSmtpMailer(config.SMTP_URL, config.MAIL_FROM) : undefined });
 startWebhookWorker({ db, config, clock: () => new Date(), fetch });
 
 const server = serve({ fetch: app.fetch, port: config.PORT }, (i) => console.log(`central ouvindo na porta ${i.port}`));

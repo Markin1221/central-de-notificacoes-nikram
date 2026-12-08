@@ -67,6 +67,10 @@ export function Settings() {
         <span><strong style={{ fontSize: 17 }}>Aparência</strong><br /><span className="muted" style={{ fontSize: 13 }}>Estilo, cores, tamanhos e navegação</span></span>
         <span aria-hidden="true" className="muted" style={{ fontSize: 22 }}>›</span>
       </Link>
+      <Link to="/ajustes/api" className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', textDecoration: 'none', color: 'var(--text)', minHeight: 64 }}>
+        <span><strong style={{ fontSize: 17 }}>API de bots</strong><br /><span className="muted" style={{ fontSize: 13 }}>Documentação para ler e baixar</span></span>
+        <span aria-hidden="true" className="muted" style={{ fontSize: 22 }}>›</span>
+      </Link>
       {user?.role === 'admin' && (
         <Link to="/ajustes/admin" className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', textDecoration: 'none', color: 'var(--text)', minHeight: 64 }}>
           <span><strong style={{ fontSize: 17 }}>Administração</strong><br /><span className="muted" style={{ fontSize: 13 }}>Usuários, convites, números e limites</span></span>
