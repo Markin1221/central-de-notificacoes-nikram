@@ -61,6 +61,10 @@ export function createApi(opts: ApiOptions = {}) {
     reply: (botId: number, text: string, replyTo?: number) => call<Message>('POST', `/bots/${botId}/messages`, { text, reply_to_message_id: replyTo }),
     press: (botId: number, messageId: number, data: string) => call<{ callback_query_id: string }>('POST', `/bots/${botId}/callback`, { message_id: messageId, data }),
     read: (botId: number, upTo: number) => call<void>('POST', `/bots/${botId}/read`, { up_to_message_id: upTo }),
+    data: {
+      get: <T,>(key: string) => call<{ data: T | null; updated_at: string | null }>('GET', `/data/${encodeURIComponent(key)}`),
+      put: (key: string, data: object) => call<void>('PUT', `/data/${encodeURIComponent(key)}`, { data }),
+    },
     layout: {
       get: (device: string) => call<{ account: LayoutConfig | null; device: LayoutConfig | null }>('GET', `/layout?device=${encodeURIComponent(device)}`),
       put: (scope: 'account' | 'device', config: LayoutConfig, deviceId?: string) => call<void>('PUT', '/layout', { scope, device_id: deviceId, config }),

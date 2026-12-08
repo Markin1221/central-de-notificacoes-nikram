@@ -6,6 +6,7 @@ export interface ConversationDto { bot: Pick<BotDto, 'id' | 'name' | 'avatar' | 
 
 export type ClientEvent =
   | { kind: 'layout.changed'; scope: 'account' | 'device'; device_id: string }
+  | { kind: 'data.changed'; key: string }
   | { kind: 'message.new'; botId: number; message: Message }
   | { kind: 'message.edited'; botId: number; message: Message }
   | { kind: 'message.deleted'; botId: number; message_id: number }

@@ -100,3 +100,11 @@ export const userLayouts = pgTable('user_layouts', {
   config: jsonb('config').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.userId, t.scope, t.deviceId] })]);
+
+/** Dados livres por usuário e chave (ex.: progresso do roteiro), sincronizados entre aparelhos. */
+export const userData = pgTable('user_data', {
+  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  key: text('key').notNull(),
+  data: jsonb('data').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.key] })]);
