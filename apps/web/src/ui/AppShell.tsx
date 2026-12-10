@@ -1,3 +1,4 @@
+import { AlarmOverlay } from './AlarmOverlay.tsx';
 import type { ReactNode } from 'react';
 import { PRESETS } from '@central/shared';
 import { useEffectiveLayout } from '../theme/store.ts';
@@ -21,6 +22,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {rail ? <BotRail withMainNav={!wide} /> : null}
       <div className="app-content" style={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }}>{children}</div>
       {!wide && !rail ? <BottomNav /> : null}
+      <AlarmOverlay />
     </div>
   );
 }

@@ -38,6 +38,8 @@ export const bots = pgTable('bots', {
   deliveryMode: text('delivery_mode', { enum: ['webhook', 'polling', 'ws'] }).notNull().default('polling'),
   muted: boolean('muted').notNull().default(false),
   defaultPriority: text('default_priority', { enum: ['low', 'normal', 'high'] }).notNull().default('normal'),
+  /** Urgent (high) messages ring as an alarm: repeated pushes until read, native alarm on Android. */
+  alarm: boolean('alarm').notNull().default(false),
   lastErrorMessage: text('last_error_message'),
   lastErrorAt: timestamp('last_error_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -57,8 +59,11 @@ export const messages = pgTable('messages', {
   editedAt: timestamp('edited_at', { withTimezone: true }),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
   readAt: timestamp('read_at', { withTimezone: true }),
+  /** Next repeat of an urgent alarm; null when there is no alarm or it was answered. */
+  alarmNextAt: timestamp('alarm_next_at', { withTimezone: true }),
+  alarmCount: integer('alarm_count').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index('messages_bot_idx').on(t.botId, t.id)]);
+}, (t) => [index('messages_bot_idx').on(t.botId, t.id), index('messages_alarm_idx').on(t.alarmNextAt)]);
 
 export const updates = pgTable('updates', {
   id: bigserial('id', { mode: 'number' }).primaryKey(),
@@ -100,11 +105,3 @@ export const userLayouts = pgTable('user_layouts', {
   config: jsonb('config').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.userId, t.scope, t.deviceId] })]);
-
-/** Dados livres por usuário e chave (ex.: progresso do roteiro), sincronizados entre aparelhos. */
-export const userData = pgTable('user_data', {
-  userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  key: text('key').notNull(),
-  data: jsonb('data').notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [primaryKey({ columns: [t.userId, t.key] })]);

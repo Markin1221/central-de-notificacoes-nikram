@@ -5,6 +5,8 @@ import { messages, users } from '../db/schema.ts';
 import type { Bot } from '../bots/tokens.ts';
 import { ApiError } from '../http.ts';
 import { onBotMessage } from '../push/dispatch.ts';
+import type { Priority } from '@central/shared';
+import { isAlarm, nextAlarmDelay } from '../alarm/alarm.ts';
 
 export type MessageRow = typeof messages.$inferSelect;
 
@@ -40,26 +42,46 @@ export async function createFromBot(deps: Deps, bot: Bot, p: SendMessageParams):
   const [row] = await db.insert(messages).values({
     botId: bot.id, direction: 'bot_to_user', type: p.type, text: p.text, parseMode: p.parse_mode,
     payload: p.payload ?? null, priority: p.priority, replyMarkup: p.reply_markup ?? null, replyToId: p.reply_to_message_id, createdAt: clock(),
+    alarmNextAt: isAlarm(bot, p.priority, p.disable_notification) ? new Date(clock().getTime() + nextAlarmDelay(0)!) : null,
   }).returning();
   const msg = toApiMessage(row, bot);
   hub.toUser(bot.ownerId, { kind: 'message.new', botId: bot.id, message: msg });
-  await onBotMessage(deps, bot, msg, { disableNotification: p.disable_notification });
+  await onBotMessage(deps, bot, msg, { disableNotification: p.disable_notification, alarm: !!row.alarmNextAt });
   return msg;
 }
 
-export async function editFromBot(deps: Deps, bot: Bot, id: number, text: string, replyMarkup?: InlineKeyboardMarkup) {
+export async function editFromBot(deps: Deps, bot: Bot, id: number, text: string, replyMarkup?: InlineKeyboardMarkup, priority?: Priority) {
   const row = await findLiveMessage(deps, bot.id, id);
   if (!row || row.direction !== 'bot_to_user') throw new ApiError(400, 'Bad Request: message to edit not found');
   const [u] = await deps.db.update(messages).set({ text, replyMarkup: replyMarkup ?? row.replyMarkup, editedAt: deps.clock() }).where(eq(messages.id, id)).returning();
+  if (priority && priority !== u.priority) return changePriority(deps, bot, u, priority, 'bot');
   const msg = toApiMessage(u, bot);
   deps.hub.toUser(bot.ownerId, { kind: 'message.edited', botId: bot.id, message: msg });
+  return msg;
+}
+
+/**
+ * Changes the priority of a message that already arrived. Raised to high by the bot on a bot with
+ * the alarm on (and still unread) → the alarm starts now. Anything below high → the alarm stops.
+ * The user raising it in the app does not ring: they are already looking at it.
+ */
+export async function changePriority(deps: Deps, bot: Bot, row: MessageRow, priority: Priority, by: 'bot' | 'user') {
+  const ring = by === 'bot' && priority === 'high' && row.priority !== 'high' && !row.readAt && isAlarm(bot, 'high');
+  const [u] = await deps.db.update(messages).set({
+    priority,
+    ...(priority !== 'high' ? { alarmNextAt: null } : {}),
+    ...(ring ? { alarmNextAt: new Date(deps.clock().getTime() + nextAlarmDelay(0)!), alarmCount: 0 } : {}),
+  }).where(eq(messages.id, row.id)).returning();
+  const msg = toApiMessage(u, bot);
+  deps.hub.toUser(bot.ownerId, { kind: 'message.edited', botId: bot.id, message: msg });
+  if (ring) await onBotMessage(deps, bot, msg, { alarm: true });
   return msg;
 }
 
 export async function deleteFromBot(deps: Deps, bot: Bot, id: number) {
   const row = await findLiveMessage(deps, bot.id, id);
   if (!row) throw new ApiError(400, 'Bad Request: message to delete not found');
-  await deps.db.update(messages).set({ deletedAt: deps.clock() }).where(eq(messages.id, id));
+  await deps.db.update(messages).set({ deletedAt: deps.clock(), alarmNextAt: null }).where(eq(messages.id, id));
   deps.hub.toUser(bot.ownerId, { kind: 'message.deleted', botId: bot.id, message_id: id });
   return true;
 }

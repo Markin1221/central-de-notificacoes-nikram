@@ -1,4 +1,4 @@
-import type { BotDto, ConversationDto, LayoutConfig, Message, UserDto } from '@central/shared';
+import type { BotDto, ConversationDto, LayoutConfig, Message, UserDto, ActiveAlarm } from '@central/shared';
 
 export class ApiError extends Error {
   constructor(public status: number, public description: string, public retryAfter?: number) { super(description); }
@@ -46,11 +46,13 @@ export function createApi(opts: ApiOptions = {}) {
     bots: {
       list: () => call<BotDto[]>('GET', '/bots'),
       create: (name: string) => call<{ bot: BotDto; token: string }>('POST', '/bots', { name }),
-      update: (id: number, patch: Partial<{ name: string; muted: boolean; default_priority: 'low' | 'normal' | 'high' }>) => call<BotDto>('PATCH', `/bots/${id}`, patch),
+      update: (id: number, patch: Partial<{ name: string; muted: boolean; default_priority: 'low' | 'normal' | 'high'; alarm: boolean }>) => call<BotDto>('PATCH', `/bots/${id}`, patch),
       regenerate: (id: number) => call<{ token: string }>('POST', `/bots/${id}/token`, {}).then((r) => r.token),
       remove: (id: number) => call<void>('DELETE', `/bots/${id}`),
     },
     conversations: () => call<ConversationDto[]>('GET', '/conversations'),
+    alarms: () => call<ActiveAlarm[]>('GET', '/alarms'),
+    setPriority: (botId: number, messageId: number, priority: 'low' | 'normal' | 'high') => call<Message>('PATCH', `/bots/${botId}/messages/${messageId}`, { priority }),
     messages: (botId: number, q: { before?: number; limit?: number } = {}) => {
       const p = new URLSearchParams();
       if (q.before) p.set('before', String(q.before));
@@ -61,10 +63,6 @@ export function createApi(opts: ApiOptions = {}) {
     reply: (botId: number, text: string, replyTo?: number) => call<Message>('POST', `/bots/${botId}/messages`, { text, reply_to_message_id: replyTo }),
     press: (botId: number, messageId: number, data: string) => call<{ callback_query_id: string }>('POST', `/bots/${botId}/callback`, { message_id: messageId, data }),
     read: (botId: number, upTo: number) => call<void>('POST', `/bots/${botId}/read`, { up_to_message_id: upTo }),
-    data: {
-      get: <T,>(key: string) => call<{ data: T | null; updated_at: string | null }>('GET', `/data/${encodeURIComponent(key)}`),
-      put: (key: string, data: object) => call<void>('PUT', `/data/${encodeURIComponent(key)}`, { data }),
-    },
     layout: {
       get: (device: string) => call<{ account: LayoutConfig | null; device: LayoutConfig | null }>('GET', `/layout?device=${encodeURIComponent(device)}`),
       put: (scope: 'account' | 'device', config: LayoutConfig, deviceId?: string) => call<void>('PUT', '/layout', { scope, device_id: deviceId, config }),

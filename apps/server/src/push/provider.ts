@@ -8,6 +8,10 @@ export interface PushNotification {
   urgency: 'low' | 'normal' | 'high';
   data: { botId: number; messageId: number };
   silent: boolean;
+  /** Urgent alarm: repeated until read; Android rings like an alarm clock. */
+  alarm?: boolean;
+  /** Notification tag; a new tag per repeat makes the device sound again. */
+  tag?: string;
 }
 
 export interface PushProvider {

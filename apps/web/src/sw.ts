@@ -11,7 +11,14 @@ self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); })
 self.addEventListener('push', (e) => {
   let p: PushPayload;
   try { p = e.data?.json() as PushPayload; } catch { p = { title: 'Central', body: e.data?.text() ?? '' }; }
-  e.waitUntil(self.registration.showNotification(p.title || 'Central', notificationOptions(p)));
+  e.waitUntil((async () => {
+    // Alarm repeats: drop the previous copy so the lock screen shows one alarm, not dozens.
+    if (p.alarm && p.data) {
+      const old = await self.registration.getNotifications().catch(() => [] as Notification[]);
+      for (const n of old) if ((n.data as PushPayload['data'])?.messageId === p.data.messageId) n.close();
+    }
+    await self.registration.showNotification(p.title || 'Central', notificationOptions(p));
+  })());
 });
 
 self.addEventListener('notificationclick', (e) => {

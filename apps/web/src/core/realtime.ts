@@ -32,6 +32,7 @@ export function startRealtime(qc: QueryClient, opts: RealtimeOptions) {
       case 'message.new':
       case 'message.edited':
         upsertMessage(qc, e.botId, e.message);
+        if (e.kind === 'message.new' && e.message.priority === 'high') void qc.invalidateQueries({ queryKey: ['alarms'] });
         break;
       case 'message.deleted':
         removeMessage(qc, e.botId, e.message_id);

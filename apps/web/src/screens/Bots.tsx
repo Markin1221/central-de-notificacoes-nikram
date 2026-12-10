@@ -33,6 +33,7 @@ function BotRow({ b, onToken }: { b: BotDto; onToken: (name: string, t: string) 
   const api = useApi();
   const qc = useQueryClient();
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: keys.bots }), qc.invalidateQueries({ queryKey: keys.conversations })]);
+  const alarm = async () => { await api.bots.update(b.id, { alarm: !b.alarm }); await refresh(); };
   const mute = async () => { await api.bots.update(b.id, { muted: !b.muted }); await refresh(); };
   const regen = async () => {
     if (!window.confirm(`Gerar novo token para ${b.name}? O token antigo para de funcionar na hora.`)) return;
@@ -49,14 +50,16 @@ function BotRow({ b, onToken }: { b: BotDto; onToken: (name: string, t: string) 
         <Avatar name={b.name} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 800 }}>{b.name}</div>
-          <div className="muted" style={{ fontSize: 12 }}>{b.muted ? 'Silenciado · ' : ''}entrega: {b.delivery_mode}</div>
+          <div className="muted" style={{ fontSize: 12 }}>{b.muted ? 'Silenciado · ' : ''}{b.alarm ? '🚨 Alarme ligado · ' : ''}entrega: {b.delivery_mode}</div>
         </div>
       </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <Button aria-label={`${b.muted ? 'Ativar som de' : 'Silenciar'} ${b.name}`} onClick={mute} style={{ flex: '1 1 100px' }}>{b.muted ? 'Ativar som' : 'Silenciar'}</Button>
+        <Button aria-label={`${b.alarm ? 'Desligar' : 'Ligar'} alarme de ${b.name}`} aria-pressed={b.alarm} variant={b.alarm ? 'primary' : 'default'} onClick={alarm} style={{ flex: '1 1 100px' }}>{b.alarm ? 'Alarme ligado' : 'Ligar alarme'}</Button>
         <Button aria-label={`Novo token para ${b.name}`} onClick={regen} style={{ flex: '1 1 100px' }}>Novo token</Button>
         <Button aria-label={`Apagar ${b.name}`} variant="danger" onClick={remove} style={{ flex: '1 1 100px' }}>Apagar</Button>
       </div>
+      {b.alarm && <span className="muted" style={{ fontSize: 13 }}>Mensagens com prioridade alta tocam alarme: tela cheia com som no app aberto, despertador no app Android e notificação repetida no iPhone (a cada 15 s, depois a cada minuto, por até 2 h) até você abrir a conversa.</span>}
     </div>
   );
 }

@@ -98,6 +98,17 @@ Exemplo de 429:
 
 A prioridade padrão de cada bot pode ser trocada no app. `disable_notification: true` entrega sem push em qualquer prioridade.
 
+### Alarme para urgentes
+
+Em **Bots › Ligar alarme**, as mensagens com `priority: "high"` daquele bot viram alarme:
+
+- **App aberto (iPhone, Android, PC):** tela vermelha em cheio com som até tocar em "Vi" ou "Abrir conversa".
+- **App Android (APK):** toca como despertador, com som em loop e tela cheia mesmo com o celular bloqueado (precisa do Firebase configurado).
+- **iPhone e navegadores:** a notificação se repete a cada 15 s por 3 min, depois a cada minuto até 30 min e a cada 5 min até 2 h.
+- **E-mail:** se o servidor tiver e-mail configurado, manda um aviso depois de 3 min sem resposta.
+
+O alarme para quando você abre a conversa (ou toca em "Vi"), quando a prioridade baixa de `high`, quando o bot apaga a mensagem, ou quando o bot é silenciado. Nada muda na chamada da API: basta mandar com prioridade alta.
+
 ### Formatação
 
 `parse_mode` aceita `Markdown` ou `HTML`. Sem ele, o texto vai puro. Tudo é higienizado no app, então scripts e atributos perigosos são removidos.
@@ -216,6 +227,23 @@ Troca o texto (e opcionalmente os botões) de uma mensagem do bot. O app marca c
 | `message_id` | integer | sim |
 | `text` | string | sim |
 | `reply_markup` | InlineKeyboardMarkup | não — sem ele, mantém os botões atuais; mande `{"inline_keyboard":[]}` para tirar |
+| `priority` | `low` \| `normal` \| `high` | não — muda a prioridade junto (veja `setMessagePriority`) |
+
+### setMessagePriority
+
+Muda a prioridade de uma mensagem que já chegou, sem marcar como "editada". Útil para escalar um aviso que piorou.
+
+| Parâmetro | Tipo | Obrigatório |
+|---|---|---|
+| `message_id` | integer | sim |
+| `priority` | `low` \| `normal` \| `high` | sim |
+
+Se o bot tem **alarme** ligado e a mensagem ainda não foi lida, subir para `high` começa o alarme na hora. Baixar de `high` para outra prioridade para o alarme. O usuário também pode mudar a prioridade no app (tocar na mensagem › Baixa, Normal ou Alta).
+
+```bash
+curl -X POST "https://SEU-SERVIDOR/botTOKEN/setMessagePriority" \
+  -H "content-type: application/json" -d '{"message_id":42,"priority":"high"}'
+```
 
 ### deleteMessage
 
@@ -347,6 +375,7 @@ const polling = bot.startPolling(); // ou use bot.webhookHandler('segredo') num 
 | `ask(text, botões, opts)` | `sendMessage` com teclado; string vira botão com `callback_data` igual ao texto |
 | `edit(id, text, opts)` | `editMessageText` |
 | `delete(id)` | `deleteMessage` |
+| `call('setMessagePriority', { message_id, priority })` | `setMessagePriority` |
 | `answer(id, text?)` | `answerCallbackQuery` |
 | `call(método, params)` | Qualquer método |
 | `startPolling({ timeout })` | Loop de `getUpdates` com `offset` |

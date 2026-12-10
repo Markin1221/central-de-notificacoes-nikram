@@ -18,8 +18,9 @@ export function fakeApi(over: Omit<Partial<Api>, 'me'> & { me?: UserDto | null }
     me: vi.fn(async () => { if (!me) throw new ApiError(401, 'Unauthorized'); return me; }),
     features: vi.fn(async () => ({ mail: false, registration: 'open' })), forgot: vi.fn(), reset: vi.fn(), verify: vi.fn(async () => {}),
     bots: { list: vi.fn(async () => []), create: vi.fn(), update: vi.fn(), regenerate: vi.fn(), remove: vi.fn() },
+    alarms: vi.fn(async () => []),
+    setPriority: vi.fn(async (_b: number, id: number, priority: string) => ({ message_id: id, date: 1, text: 'x', type: 'conversation', payload: null, priority, reply_markup: null, reply_to_message_id: null, from: { id: 1, is_bot: true, name: 'b' } })),
     conversations: vi.fn(async () => []), messages: vi.fn(async () => []), reply: vi.fn(), press: vi.fn(async () => ({ callback_query_id: 'x' })), read: vi.fn(async () => {}),
-    data: { get: vi.fn(async () => ({ data: null, updated_at: null })), put: vi.fn(async () => {}) },
     layout: { get: vi.fn(async () => ({ account: null, device: null })), put: vi.fn(async () => {}), removeDevice: vi.fn(async () => {}) },
     admin: {
       invite: vi.fn(async () => ({ code: 'abc', url: 'https://x/register?invite=abc' })),

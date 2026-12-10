@@ -1,3 +1,4 @@
+import { activeAlarms } from '../alarm/alarm.ts';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { and, desc, eq, isNull, lt, lte, sql } from 'drizzle-orm';
@@ -7,12 +8,13 @@ import { messages } from '../db/schema.ts';
 import { ApiError, readJson, validate } from '../http.ts';
 import { requireUser, type AuthEnv } from '../auth/middleware.ts';
 import { ownedBot } from '../bots/routes.ts';
-import { findLiveMessage, toApiMessage } from './service.ts';
+import { changePriority, findLiveMessage, toApiMessage } from './service.ts';
 import { enqueue } from '../updates/queue.ts';
 
 export const messageRoutes = new Hono<AuthEnv>();
 messageRoutes.use('/conversations', requireUser);
 messageRoutes.use('/bots/:id/*', requireUser);
+messageRoutes.use('/alarms', requireUser);
 
 messageRoutes.get('/conversations', async (c) => {
   const { db } = c.get('deps');
@@ -88,12 +90,23 @@ messageRoutes.post('/bots/:id/callback', async (c) => {
   return c.json({ callback_query_id: id });
 });
 
+messageRoutes.patch('/bots/:id/messages/:mid', async (c) => {
+  const deps = c.get('deps');
+  const bot = await ownedBot(deps.db, c.get('user').id, c.req.param('id'));
+  const { priority } = validate(z.object({ priority: z.enum(['low', 'normal', 'high']) }).strict(), await readJson(c));
+  const row = await findLiveMessage(deps, bot.id, Number(c.req.param('mid')));
+  if (!row || row.direction !== 'bot_to_user') throw new ApiError(404, 'Message not found');
+  return c.json(await changePriority(deps, bot, row, priority, 'user'));
+});
+
+messageRoutes.get('/alarms', async (c) => c.json(await activeAlarms(c.get('deps').db, c.get('user').id)));
+
 messageRoutes.post('/bots/:id/read', async (c) => {
   const deps = c.get('deps');
   const user = c.get('user');
   const bot = await ownedBot(deps.db, user.id, c.req.param('id'));
   const { up_to_message_id } = validate(z.object({ up_to_message_id: z.number().int() }), await readJson(c));
-  await deps.db.update(messages).set({ readAt: deps.clock() })
+  await deps.db.update(messages).set({ readAt: deps.clock(), alarmNextAt: null })
     .where(and(eq(messages.botId, bot.id), isNull(messages.readAt), lte(messages.id, up_to_message_id)));
   deps.hub.toUser(user.id, { kind: 'read', botId: bot.id, up_to_message_id });
   return c.body(null, 204);

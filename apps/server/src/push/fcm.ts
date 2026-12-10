@@ -16,7 +16,12 @@ export function createFcmProvider(send: (m: FcmMessage) => Promise<void>): PushP
     name: 'fcm',
     async send(sub: PushSubscriptionRow, n: PushNotification) {
       if (!sub.token) return 'gone';
-      const msg: FcmMessage = {
+      // Alarms go as data-only, high priority: the app's own service rings like an alarm clock even when closed.
+      const msg: FcmMessage = n.alarm ? {
+        token: sub.token,
+        data: { alarm: '1', title: n.title, body: n.body, botId: String(n.data.botId), messageId: String(n.data.messageId) },
+        android: { priority: 'high' },
+      } : {
         token: sub.token,
         notification: { title: n.title, body: n.body },
         data: { botId: String(n.data.botId), messageId: String(n.data.messageId) },

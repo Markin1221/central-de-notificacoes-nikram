@@ -78,4 +78,13 @@ describe('conversa', () => {
     expect(await screen.findByText('Hoje')).toBeInTheDocument();
     expect(screen.getByText(/Alta prioridade/)).toBeInTheDocument();
   });
+
+  it('muda a prioridade de uma mensagem do bot pelo app', async () => {
+    const { api } = setup([m(1, { text: 'disco cheio' })]);
+    await userEvent.click(await screen.findByText('disco cheio'));
+    const grp = screen.getByRole('group', { name: 'Prioridade' });
+    expect(within(grp).getByRole('button', { name: 'Normal' })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(within(grp).getByRole('button', { name: 'Alta' }));
+    expect(api.setPriority).toHaveBeenCalledWith(1, 1, 'high');
+  });
 });

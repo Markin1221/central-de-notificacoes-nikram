@@ -9,7 +9,7 @@ export function createWebPushProvider(keys: VapidKeys, subject: string): PushPro
       try {
         await webpush.sendNotification(
           { endpoint: sub.endpoint, keys: sub.keys as { p256dh: string; auth: string } },
-          JSON.stringify({ title: n.title, body: n.body, data: n.data, silent: n.silent }),
+          JSON.stringify({ title: n.title, body: n.body, data: n.data, silent: n.silent, alarm: !!n.alarm, tag: n.tag }),
           { vapidDetails: { subject, publicKey: keys.publicKey, privateKey: keys.privateKey }, urgency: n.urgency === 'normal' ? 'normal' : n.urgency, TTL: 86_400 },
         );
         return 'ok';

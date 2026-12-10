@@ -1,17 +1,18 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
-import { makeSendMessageSchema, InlineKeyboardMarkup } from '@central/shared';
+import { makeSendMessageSchema, InlineKeyboardMarkup, Priority } from '@central/shared';
 import type { AppEnv, Deps } from '../app.ts';
 import { resolveBot, type Bot } from '../bots/tokens.ts';
 import { ApiError } from '../http.ts';
 import { parseParams } from './parse.ts';
 import { ok, botValidate } from './envelope.ts';
-import { createFromBot, editFromBot, deleteFromBot, findLiveMessage } from '../messages/service.ts';
+import { createFromBot, editFromBot, deleteFromBot, findLiveMessage, changePriority } from '../messages/service.ts';
 
 export type BotMethod = (ctx: { deps: Deps; bot: Bot; params: Record<string, unknown>; c: Context }) => Promise<unknown>;
 
 const MessageIdOnly = z.object({ message_id: z.number({ required_error: 'message_id is required', invalid_type_error: 'message_id is required' }).int() });
-const Edit = MessageIdOnly.extend({ text: z.string({ required_error: 'message text is empty' }).min(1, 'message text is empty'), reply_markup: InlineKeyboardMarkup.optional() });
+const Edit = MessageIdOnly.extend({ text: z.string({ required_error: 'message text is empty' }).min(1, 'message text is empty'), reply_markup: InlineKeyboardMarkup.optional(), priority: Priority.optional() });
+const SetPriority = MessageIdOnly.extend({ priority: Priority });
 
 export const methods: Record<string, BotMethod> = {
   getMe: async ({ bot }) => ({ id: bot.id, is_bot: true, name: bot.name }),
@@ -19,7 +20,7 @@ export const methods: Record<string, BotMethod> = {
   editMessageText: async ({ deps, bot, params }) => {
     const p = botValidate(Edit, params);
     if (deps.config.MAX_TEXT_LENGTH > 0 && p.text.length > deps.config.MAX_TEXT_LENGTH) throw new ApiError(400, 'Bad Request: message is too long');
-    return editFromBot(deps, bot, p.message_id, p.text, p.reply_markup);
+    return editFromBot(deps, bot, p.message_id, p.text, p.reply_markup, p.priority);
   },
   answerCallbackQuery: async ({ deps, bot, params }) => {
     const p = botValidate(z.object({ callback_query_id: z.string({ required_error: 'callback_query_id is required' }), text: z.string().max(200).optional() }), params);
@@ -27,6 +28,12 @@ export const methods: Record<string, BotMethod> = {
     if (!Number.isInteger(messageId) || !(await findLiveMessage(deps, bot.id, messageId))) throw new ApiError(400, 'Bad Request: query is too old or query ID is invalid');
     deps.hub.toUser(bot.ownerId, { kind: 'callback.answered', botId: bot.id, callback_query_id: p.callback_query_id, text: p.text });
     return true;
+  },
+  setMessagePriority: async ({ deps, bot, params }) => {
+    const p = botValidate(SetPriority, params);
+    const row = await findLiveMessage(deps, bot.id, p.message_id);
+    if (!row || row.direction !== 'bot_to_user') throw new ApiError(400, 'Bad Request: message to edit not found');
+    return changePriority(deps, bot, row, p.priority, 'bot');
   },
   deleteMessage: async ({ deps, bot, params }) => deleteFromBot(deps, bot, botValidate(MessageIdOnly, params).message_id),
 };

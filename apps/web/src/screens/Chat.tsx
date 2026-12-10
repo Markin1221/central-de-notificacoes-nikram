@@ -14,6 +14,7 @@ import { useWide } from '../ui/useWide.ts';
 import { ConversationsPane } from './Conversations.tsx';
 
 const STATUS: Record<string, string> = { webhook: 'online', polling: 'online', ws: 'online agora' };
+const PRIOS: [Message['priority'], string][] = [['low', 'Baixa'], ['normal', 'Normal'], ['high', 'Alta']];
 const GROUP_GAP = 5 * 60; // seconds: same sender within 5 min = same group
 
 const S = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
@@ -51,9 +52,10 @@ interface ItemProps {
   selected: boolean;
   onSelect: () => void;
   onReply: (m: Message) => void;
+  onPriority?: (m: Message, p: Message['priority']) => void;
 }
 
-function MessageItem({ m, botId, botName, quoted, first, last, enter, selected, onSelect, onReply }: ItemProps) {
+function MessageItem({ m, botId, botName, quoted, first, last, enter, selected, onSelect, onReply, onPriority }: ItemProps) {
   const mine = !m.from.is_bot;
   const R = getRenderer(m.type);
   const high = m.priority === 'high';
@@ -94,6 +96,13 @@ function MessageItem({ m, botId, botName, quoted, first, last, enter, selected, 
           <div className="msg-actions">
             {!mine && allowsReply(m) && <button type="button" onClick={() => onReply(m)}><IcReply />Responder</button>}
             <button type="button" onClick={copy}><IcCopy />{copied ? 'Copiado' : 'Copiar'}</button>
+          </div>
+        )}
+        {selected && !mine && onPriority && (
+          <div className="msg-prio" role="group" aria-label="Prioridade">
+            {PRIOS.map(([p, label]) => (
+              <button key={p} type="button" aria-pressed={m.priority === p} className={m.priority === p ? `on ${p}` : p} onClick={() => onPriority(m, p)}>{label}</button>
+            ))}
           </div>
         )}
       </div>
@@ -146,6 +155,12 @@ export function Chat() {
   function onScroll() {
     const el = scrollRef.current;
     if (el) setAway(el.scrollHeight - el.scrollTop - el.clientHeight > 240);
+  }
+
+  async function changePriority(m: Message, priority: Message['priority']) {
+    if (m.priority === priority) return;
+    try { upsertMessage(qc, botId, await api.setPriority(botId, m.message_id, priority)); }
+    catch { setError('Não foi possível mudar a prioridade. Tente de novo.'); }
   }
 
   function startReply(m: Message) {
@@ -219,6 +234,7 @@ export function Chat() {
                       selected={selected === m.message_id}
                       onSelect={() => setSelected((s) => (s === m.message_id ? null : m.message_id))}
                       onReply={startReply}
+                      onPriority={changePriority}
                     />
                   </Fragment>
                 );
