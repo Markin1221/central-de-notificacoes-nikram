@@ -51,6 +51,10 @@ export function createApi(opts: ApiOptions = {}) {
       remove: (id: number) => call<void>('DELETE', `/bots/${id}`),
     },
     conversations: () => call<ConversationDto[]>('GET', '/conversations'),
+    data: {
+      get: <T,>(key: string) => call<{ data: T | null; updated_at: string | null }>('GET', `/data/${encodeURIComponent(key)}`),
+      put: (key: string, data: object) => call<void>('PUT', `/data/${encodeURIComponent(key)}`, { data }),
+    },
     alarms: () => call<ActiveAlarm[]>('GET', '/alarms'),
     setPriority: (botId: number, messageId: number, priority: 'low' | 'normal' | 'high') => call<Message>('PATCH', `/bots/${botId}/messages/${messageId}`, { priority }),
     messages: (botId: number, q: { before?: number; limit?: number } = {}) => {
