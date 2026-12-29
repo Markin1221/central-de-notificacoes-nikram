@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" style="background: #11161A">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -10,9 +10,18 @@
     <meta name="apple-mobile-web-app-title" content="Central" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+    <link rel="preload" href="/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin />
     <title>Central</title>
   </head>
   <body>
+    <div id="splash" role="status">
+      <svg viewBox="236 210 624 604" width="96" height="93" fill="none" aria-hidden="true">
+        <path d="M687.4 354.1A236 236 0 1 0 687.4 669.9" stroke="#25D366" stroke-width="132" stroke-linecap="round" />
+        <circle cx="762" cy="512" r="72" fill="#F0F3F5" />
+      </svg>
+      <span class="sr-only">Carregando a Central</span>
+      <p>O servidor está demorando para responder. Pode levar até um minuto.</p>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

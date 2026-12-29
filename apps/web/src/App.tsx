@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { isNative, listenNotificationTaps } from './core/native.ts';
 import { useSession } from './core/session.ts';
+import { useLayout } from './theme/store.ts';
 import { Login } from './screens/Login.tsx';
 import { Register } from './screens/Register.tsx';
 import { Home } from './screens/Home.tsx';
@@ -20,9 +21,10 @@ import { RememberPlace } from './core/lastPlace.ts';
 
 function Protected({ children }: { children: ReactNode }) {
   const status = useSession((s) => s.status);
+  const ready = useLayout((s) => s.ready);
   const loc = useLocation();
-  if (status === 'loading') return <div aria-busy="true" style={{ padding: 40, textAlign: 'center' }} className="muted">Carregando…</div>;
   if (status === 'out') return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
+  if (status === 'loading' || !ready) return null; // splash is on screen
   return <AppShell>{children}</AppShell>;
 }
 

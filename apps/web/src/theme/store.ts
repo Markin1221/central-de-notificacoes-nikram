@@ -16,6 +16,8 @@ interface LayoutState {
   account: LayoutConfig | null;
   device: LayoutConfig | null;
   draft: LayoutConfig | null;
+  /** The signed-in user's layout was fetched and applied; until then the splash stays up. */
+  ready: boolean;
   effective: () => LayoutConfig;
   load: (api: Api) => Promise<void>;
   setDraft: (cfg: LayoutConfig | null) => void;
@@ -25,6 +27,7 @@ export const useLayout = create<LayoutState>((set, get) => ({
   account: null,
   device: null,
   draft: null,
+  ready: false,
   effective: () => get().draft ?? get().device ?? get().account ?? DEFAULT,
   load: async (api) => {
     try {

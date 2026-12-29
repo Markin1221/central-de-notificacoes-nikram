@@ -438,3 +438,13 @@ input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 input[type="color"]::-webkit-color-swatch { border: 2px solid var(--border-strong); border-radius: 50%; }
 [data-depth="true"] .ask .btn-primary { box-shadow: 0 5px 0 color-mix(in srgb, var(--bot) 60%, #000); }
 [data-glow="true"] .ask .btn-primary { box-shadow: 0 0 18px color-mix(in srgb, var(--bot) 45%, transparent); }
+
+/* ---------- Splash (static markup in index.html, hidden by ThemeProvider) ---------- */
+#splash { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; background: #11161A; transition: opacity .22s ease, visibility .22s; }
+#splash.off { opacity: 0; visibility: hidden; }
+#splash svg { overflow: visible; }
+#splash circle { animation: splash-dot 1.1s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
+@keyframes splash-dot { from { transform: translateX(70px); } to { transform: translateX(-250px); } }
+#splash p { position: absolute; bottom: calc(48px + env(safe-area-inset-bottom)); margin: 0; padding: 0 32px; max-width: 420px; text-align: center; text-wrap: balance; color: #9DAAB2; opacity: 0; animation: splash-slow .3s ease 6s forwards; }
+@keyframes splash-slow { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #splash circle { animation: none; } }
