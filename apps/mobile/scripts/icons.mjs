@@ -18,7 +18,7 @@ for (const [d, [icon, fg]] of Object.entries(sizes)) {
   await sharp(Buffer.from(fgSvg)).resize(fg).png().toFile(`${dir}/ic_launcher_foreground.png`);
 }
 mkdirSync(`${res}/values`, { recursive: true });
-writeFileSync(`${res}/values/ic_launcher_background.xml`, '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#062A1C</color>\n</resources>\n');
+writeFileSync(`${res}/values/ic_launcher_background.xml`, '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#25C862</color>\n</resources>\n');
 console.log('ícones Android gerados');
 
 // Splash screens: icon centered on the app background.
@@ -28,8 +28,9 @@ for (const d of readdirSync(res).filter((x) => x.startsWith('drawable'))) {
   if (!existsSync(f)) continue;
   const { width, height } = await sharp(f).metadata();
   const s = Math.round(Math.min(width, height) * 0.28);
-  const logo = await sharp(Buffer.from(svg)).resize(s).png().toBuffer();
-  const out = await sharp({ create: { width, height, channels: 4, background: '#08110D' } }).composite([{ input: logo, gravity: 'center' }]).png().toBuffer();
+  const corner = Buffer.from(`<svg width="${s}" height="${s}"><rect width="${s}" height="${s}" rx="${s * 0.23}" fill="#fff"/></svg>`);
+  const logo = await sharp(Buffer.from(svg)).resize(s).composite([{ input: corner, blend: 'dest-in' }]).png().toBuffer();
+  const out = await sharp({ create: { width, height, channels: 4, background: '#11161A' } }).composite([{ input: logo, gravity: 'center' }]).png().toBuffer();
   writeFileSync(f, out);
 }
 console.log('splash gerado');
