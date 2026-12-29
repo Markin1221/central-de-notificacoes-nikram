@@ -7,7 +7,6 @@ import { useSession } from '../core/session.ts';
 import { Screen } from '../ui/Screen.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
-import { IconBack } from '../ui/icons.tsx';
 
 type Tab = 'overview' | 'users' | 'invites' | 'limits';
 const TABS: [Tab, string][] = [['overview', 'Visão geral'], ['users', 'Usuários'], ['invites', 'Convites'], ['limits', 'Limites']];
@@ -20,8 +19,8 @@ export function Admin() {
   const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(location.search).get('tab') as Tab) || 'overview');
   if (me && me.role !== 'admin') return <Navigate to="/ajustes" replace />;
   return (
-    <Screen title={<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Link to="/ajustes" aria-label="Voltar" style={{ color: 'var(--text)', display: 'flex', width: 'var(--touch)', height: 'var(--touch)', alignItems: 'center', justifyContent: 'center' }}><IconBack /></Link><h1 style={{ margin: 0, fontSize: 28, fontWeight: 800 }}>Administração</h1></div>}>
-      <div role="tablist" aria-label="Seções" className="adm-tabs">
+    <Screen title="Administração" back="/ajustes">
+      <div role="tablist" aria-label="Seções" className="seg">
         {TABS.map(([id, label]) => <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`} onClick={() => setTab(id)}>{label}</button>)}
       </div>
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -61,12 +60,12 @@ function Overview({ onUsers }: { onUsers: () => void }) {
       </div>
       {(s.bots_with_errors_24h > 0 || s.disabled > 0) && (
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <h2 style={{ margin: 0, fontSize: 16 }}>Atenção</h2>
+          <h2>Atenção</h2>
           {s.bots_with_errors_24h > 0 && <span>{s.bots_with_errors_24h === 1 ? '1 bot teve' : `${s.bots_with_errors_24h} bots tiveram`} erro de entrega nas últimas 24 h.</span>}
           {s.disabled > 0 && <span className="muted">{s.disabled === 1 ? '1 conta desativada' : `${s.disabled} contas desativadas`}. <button type="button" className="adm-link" onClick={onUsers}>Ver usuários</button></span>}
         </section>
       )}
-      <p className="muted" style={{ fontSize: 13, margin: '0 4px' }}>{s.admins === 1 ? '1 administrador' : `${s.admins} administradores`}. Os números atualizam a cada 30 segundos.</p>
+      <p className="muted" style={{ fontSize: 14, margin: '0 4px' }}>{s.admins === 1 ? '1 administrador' : `${s.admins} administradores`}. Os números atualizam a cada 30 segundos.</p>
     </>
   );
 }
@@ -110,10 +109,10 @@ function UserRow({ u, self, open, onToggle }: { u: AdminUser; self: boolean; ope
   return (
     <div className={`adm-row${u.disabled ? ' off' : ''}`}>
       <button type="button" className="adm-row-head" aria-expanded={open} aria-controls={regionId} onClick={onToggle}>
-        <Avatar name={u.name} size={40} />
+        <Avatar name={u.name} size={40} person />
         <span style={{ minWidth: 0, flex: 1, textAlign: 'left' }}>
           <strong className="ell">{u.name}{self ? ' (você)' : ''}</strong>
-          <span className="ell muted" style={{ fontSize: 13 }}>{u.email}</span>
+          <span className="ell muted" style={{ fontSize: 14 }}>{u.email}</span>
         </span>
         <span style={{ display: 'flex', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           {u.role === 'admin' && <Badge tone="accent">{u.locked ? 'Admin fixo' : 'Admin'}</Badge>}
@@ -123,8 +122,8 @@ function UserRow({ u, self, open, onToggle }: { u: AdminUser; self: boolean; ope
       </button>
       {open && (
         <section id={regionId} aria-label={`Ações para ${u.name}`} className="adm-row-body">
-          <span className="muted" style={{ fontSize: 13 }}>Criada em {date(u.created_at)} · {u.bots === 1 ? '1 bot' : `${u.bots} bots`} · {u.messages_24h} mensagens em 24 h</span>
-          {u.locked && <span className="muted" style={{ fontSize: 13 }}>Admin definido em ADMIN_EMAILS no servidor. Para mudar, edite a variável no Render.</span>}
+          <span className="muted" style={{ fontSize: 14 }}>Criada em {date(u.created_at)}; {u.bots === 1 ? '1 bot' : `${u.bots} bots`}, {u.messages_24h} mensagens em 24 h</span>
+          {u.locked && <span className="muted" style={{ fontSize: 14 }}>Admin definido em ADMIN_EMAILS no servidor. Para mudar, edite a variável no Render.</span>}
           <div className="adm-actions">
             {!guarded && <Button onClick={() => act(() => api.admin.updateUser(u.id, { role: u.role === 'admin' ? 'user' : 'admin' }), u.role === 'admin' ? 'Agora é usuário comum.' : 'Agora é admin.')}>{u.role === 'admin' ? 'Remover admin' : 'Tornar admin'}</Button>}
             <Button onClick={() => act(() => api.admin.updateUser(u.id, { plan: u.plan === 'premium' ? 'free' : 'premium' }), u.plan === 'premium' ? 'Plano mudou para Free.' : 'Plano mudou para Premium.')}>{u.plan === 'premium' ? 'Mudar para Free' : 'Mudar para Premium'}</Button>
@@ -136,8 +135,8 @@ function UserRow({ u, self, open, onToggle }: { u: AdminUser; self: boolean; ope
             <Button type="submit" disabled={pw.length < 8}>Definir senha</Button>
           </form>
           {!guarded && <Button variant="danger" onClick={() => { if (window.confirm(`Excluir a conta de ${u.name}? Os bots e as mensagens dela também serão apagados. Não dá para desfazer.`)) act(() => api.admin.deleteUser(u.id), 'Conta excluída.'); }}>Excluir conta</Button>}
-          {note.ok && <span role="status" style={{ color: 'var(--accent)', fontSize: 13 }}>{note.ok}</span>}
-          {note.err && <span role="alert" style={{ color: 'var(--danger)', fontSize: 13 }}>{note.err}</span>}
+          {note.ok && <span role="status" style={{ color: 'var(--accent)', fontSize: 14 }}>{note.ok}</span>}
+          {note.err && <span role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{note.err}</span>}
         </section>
       )}
     </div>
@@ -163,10 +162,10 @@ function Invites() {
         {q.data?.map((i) => (
           <div key={i.code} className="adm-row" style={{ padding: 12, gap: 8 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <code className="ell" style={{ flex: 1, color: i.status === 'used' ? 'var(--text-2)' : 'var(--accent)', fontSize: 13 }}>{i.url}</code>
+              <code className="ell" style={{ flex: 1, color: i.status === 'used' ? 'var(--text-2)' : 'var(--accent)', fontSize: 14 }}>{i.url}</code>
               {i.status === 'used' ? <Badge>Usado</Badge> : <Badge tone="accent">Ativo</Badge>}
             </div>
-            <span className="muted" style={{ fontSize: 13 }}>{i.status === 'used' ? `Usado por ${i.used_by ?? 'conta excluída'}` : `Expira em ${date(i.expires_at)}`}</span>
+            <span className="muted" style={{ fontSize: 14 }}>{i.status === 'used' ? `Usado por ${i.used_by ?? 'conta excluída'}` : `Expira em ${date(i.expires_at)}`}</span>
             {i.status === 'active' && (
               <div className="adm-actions">
                 <Button onClick={() => copy(i.url)}>{copied === i.url ? 'Copiado' : 'Copiar link'}</Button>
@@ -206,7 +205,7 @@ function Limits() {
       <dl className="card adm-dl">
         {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
       </dl>
-      <p className="muted" style={{ fontSize: 13, margin: '0 4px' }}>Para mudar, edite as variáveis de ambiente no Render (por exemplo <code>MAX_BOTS_PER_USER</code>) e faça um novo deploy.</p>
+      <p className="muted" style={{ fontSize: 14, margin: '0 4px' }}>Para mudar, edite as variáveis de ambiente no Render (por exemplo <code>MAX_BOTS_PER_USER</code>) e faça um novo deploy.</p>
     </>
   );
 }

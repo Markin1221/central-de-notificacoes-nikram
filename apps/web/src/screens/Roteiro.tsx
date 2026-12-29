@@ -16,7 +16,7 @@ const NONE: string[] = [];
 function PhaseChip({ task }: { task: Task }) {
   const p = PHASES[task.phase];
   return (
-    <span style={{ alignSelf: 'flex-start', fontSize: 11, fontWeight: 800, letterSpacing: 0.2, color: p.color, background: `color-mix(in srgb, ${p.color} 16%, transparent)`, borderRadius: 999, padding: '2px 9px' }}>
+    <span style={{ alignSelf: 'flex-start', fontSize: 14, fontWeight: 600, color: p.color, background: `color-mix(in srgb, ${p.color} 16%, transparent)`, borderRadius: 7, padding: '2px 8px' }}>
       {p.label}
     </span>
   );
@@ -24,14 +24,14 @@ function PhaseChip({ task }: { task: Task }) {
 
 function When({ task, t }: { task: Task; t: Timing }) {
   if (t === 'delado') return <span>Deixada de lado</span>;
-  if (t === 'estourou') return <span style={{ color: 'var(--danger)', fontWeight: 800 }}>Passou da folga ({shortDate(task.slack)})</span>;
-  if (t === 'atrasada') return <span style={{ color: ORANGE, fontWeight: 800 }}>Prazo passou · folga até {shortDate(task.slack)}</span>;
+  if (t === 'estourou') return <span style={{ color: 'var(--danger)' }}>Passou da folga ({shortDate(task.slack)})</span>;
+  if (t === 'atrasada') return <span style={{ color: ORANGE }}>Prazo passou · folga até {shortDate(task.slack)}</span>;
   const range = task.start === task.due ? shortDate(task.due) : `${shortDate(task.start)} → ${shortDate(task.due)}`;
   const folga = task.slack !== task.due ? ` · folga até ${shortDate(task.slack)}` : '';
   return <span>{range}{folga}</span>;
 }
 
-const small = { minHeight: 36, borderRadius: 999, fontSize: 13, fontWeight: 700, padding: '0 12px', background: 'var(--surface-2)', border: '1px solid var(--border-strong)', color: 'var(--text)' };
+const small = { minHeight: 36, borderRadius: 999, fontSize: 14, fontWeight: 600, padding: '0 12px', background: 'var(--surface-2)', border: '1px solid var(--border-strong)', color: 'var(--text)' };
 
 function Actions({ task, status, today, moved }: { task: Task; status: Status; today: string; moved: boolean }) {
   const { setAside, bringForward, postpone, resetDates } = useRoteiro.getState();
@@ -55,33 +55,32 @@ function TaskCard({ task, today }: { task: Task; today: string }) {
   const cycle = useRoteiro((s) => s.cycle);
   const t = timing(task, status, today);
   const pause = task.phase === 'pausa';
-  const edge = t === 'estourou' ? 'var(--danger)' : t === 'atrasada' ? ORANGE : t === 'agora' ? 'var(--accent)' : 'var(--border)';
   return (
-    <article className="card" aria-label={task.title} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', borderLeft: `4px solid ${edge}`, opacity: t === 'feita' || t === 'delado' ? 0.6 : 1, background: pause ? 'color-mix(in srgb, #FFD54A 7%, var(--surface))' : undefined }}>
+    <article className="card" aria-label={task.title} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', opacity: t === 'feita' || t === 'delado' ? 0.6 : 1, background: pause ? 'color-mix(in srgb, #FFD54A 7%, var(--surface))' : undefined }}>
       <details style={{ flex: 1, minWidth: 0 }}>
         <summary style={{ listStyle: 'none', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 5 }}>
           <PhaseChip task={task} />
-          <span style={{ fontWeight: 800, fontSize: 16, textDecoration: t === 'feita' ? 'line-through' : 'none' }}>{task.title}</span>
-          <span className="muted" style={{ fontSize: 13 }}><When task={task} t={t} />{moved && ' · datas mudadas'}</span>
+          <span style={{ fontWeight: 600, fontSize: 17, lineHeight: 1.3, textDecoration: t === 'feita' ? 'line-through' : 'none' }}>{task.title}</span>
+          <span className="muted" style={{ fontSize: 14 }}><When task={task} t={t} />{moved && ' · datas mudadas'}</span>
         </summary>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12, fontSize: 14 }}>
           <div>
-            <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--text-2)', marginBottom: 2 }}>COMO FAZER</div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-2)', marginBottom: 2 }}>Como fazer</div>
             {task.how}
           </div>
           {task.done && (
             <div>
-              <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--text-2)', marginBottom: 2 }}>PRONTO QUANDO</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-2)', marginBottom: 2 }}>Pronto quando</div>
               {task.done}
             </div>
           )}
-          {task.hours > 0 && <div className="muted" style={{ fontSize: 13 }}>{String(task.hours).replace('.', ',')} h por dia</div>}
+          {task.hours > 0 && <div className="muted" style={{ fontSize: 14 }}>{String(task.hours).replace('.', ',')} h por dia</div>}
           {!pause && <Actions task={task} status={status} today={today} moved={moved} />}
         </div>
       </details>
       {!pause && (
         <button type="button" onClick={() => cycle(task.id)} aria-label={`Status de ${task.title}: ${STATUS_LABEL[status]}`}
-          style={{ flexShrink: 0, minHeight: 36, minWidth: 84, borderRadius: 999, fontSize: 13, fontWeight: 800, padding: '0 12px', ...STATUS_STYLE[status] }}>
+          style={{ flexShrink: 0, minHeight: 36, minWidth: 84, borderRadius: 999, fontSize: 14, fontWeight: 600, padding: '0 12px', ...STATUS_STYLE[status] }}>
           {STATUS_LABEL[status]}
         </button>
       )}
@@ -92,7 +91,7 @@ function TaskCard({ task, today }: { task: Task; today: string }) {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <h2 style={{ margin: '8px 4px 0', fontSize: 13, fontWeight: 800, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: 0.6 }}>{title}</h2>
+      <h2 className="sec-title" style={{ marginBottom: 0 }}>{title}</h2>
       {children}
     </section>
   );
@@ -109,12 +108,12 @@ function Quests({ today }: { today: string }) {
     <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       {QUESTS.map((q) => (
         <label key={q.id} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 44, cursor: 'pointer' }}>
-          <input type="checkbox" checked={checked.includes(q.id)} onChange={() => toggle(today, q.id)} style={{ width: 22, height: 22, accentColor: 'var(--accent)' }} />
+          <input type="checkbox" checked={checked.includes(q.id)} onChange={() => toggle(today, q.id)} style={{ width: 22, height: 22, accentColor: 'var(--accent)', flexShrink: 0 }} />
           <span style={{ textDecoration: checked.includes(q.id) ? 'line-through' : 'none', color: checked.includes(q.id) ? 'var(--text-2)' : 'var(--text)' }}>{q.label}</span>
         </label>
       ))}
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-        <span style={{ fontWeight: 800, color: won(checked) ? 'var(--accent)' : 'var(--text-2)' }}>{won(checked) ? 'Dia ganho!' : 'Dia ganho = as 2 primeiras'}</span>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
+        <span style={{ fontWeight: 600, color: won(checked) ? 'var(--accent)' : 'var(--text-2)' }}>{won(checked) ? 'Dia ganho!' : 'Dia ganho = as 2 primeiras'}</span>
         <span className="muted">Dias ganhos: {days}</span>
       </div>
     </div>
@@ -147,19 +146,19 @@ export function Roteiro({ now }: { now?: Date } = {}) {
     <Screen title="Roteiro">
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <span style={{ fontWeight: 800 }}>Rolê · {shortDate(today)}</span>
-          <span className="muted" style={{ fontSize: 13 }}>{doneCount} de {work.length} feitas</span>
+          <span style={{ fontWeight: 600 }}>Rolê · {shortDate(today)}</span>
+          <span className="muted" style={{ fontSize: 14 }}>{doneCount} de {work.length} feitas</span>
         </div>
         <div role="progressbar" aria-label="Progresso do roteiro" aria-valuemin={0} aria-valuemax={work.length} aria-valuenow={doneCount} style={{ height: 8, borderRadius: 4, background: 'var(--surface-3)', overflow: 'hidden' }}>
           <div style={{ width: `${work.length ? (doneCount / work.length) * 100 : 0}%`, height: '100%', background: 'var(--accent)' }} />
         </div>
-        {late > 0 && <span style={{ color: 'var(--danger)', fontWeight: 800, fontSize: 13 }}>{late} {late === 1 ? 'tarefa passou' : 'tarefas passaram'} da folga: corte escopo, não a data.</span>}
-        <span className="muted" style={{ fontSize: 12 }}>Toque numa tarefa para ver como fazer, adiantar, adiar ou deixar de lado.</span>
+        {late > 0 && <span style={{ color: 'var(--danger)', fontWeight: 600, fontSize: 14 }}>{late} {late === 1 ? 'tarefa passou' : 'tarefas passaram'} da folga: corte escopo, não a data.</span>}
+        <span className="muted" style={{ fontSize: 14 }}>Toque numa tarefa para ver como fazer, adiantar, adiar ou deixar de lado.</span>
       </div>
 
       {pause && (
-        <div className="card" style={{ borderLeft: '4px solid #FFD54A' }}>
-          <div style={{ fontWeight: 800 }}>Pausa: {pause.title} até {shortDate(pause.due)}</div>
+        <div className="card" style={{ background: 'color-mix(in srgb, #FFD54A 10%, var(--surface))' }}>
+          <div style={{ fontWeight: 600 }}>Pausa: {pause.title} até {shortDate(pause.due)}</div>
           <div className="muted" style={{ fontSize: 14 }}>{pause.how}</div>
         </div>
       )}
@@ -188,9 +187,9 @@ export function Roteiro({ now }: { now?: Date } = {}) {
           const total = list.filter((t) => t.phase !== 'pausa').length;
           return (
             <details key={k} open={k === thisMonth} style={{ display: 'flex', flexDirection: 'column' }}>
-              <summary style={{ cursor: 'pointer', fontWeight: 800, fontSize: 17, padding: '10px 4px', display: 'flex', justifyContent: 'space-between' }}>
+              <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 17, padding: '10px 4px', display: 'flex', justifyContent: 'space-between' }}>
                 <span>{monthLabel(k)}</span>
-                <span className="muted" style={{ fontSize: 13, fontWeight: 600 }}>{done}/{total}</span>
+                <span className="muted" style={{ fontSize: 14, fontWeight: 600 }}>{done}/{total}</span>
               </summary>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {list.map((t) => <TaskCard key={t.id} task={t} today={today} />)}

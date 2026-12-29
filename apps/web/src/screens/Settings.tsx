@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useApi } from '../core/context.tsx';
 import { useSession } from '../core/session.ts';
 import { disablePush, enablePush, isPushEnabled, pushSupport, type PushSupport } from '../core/push.ts';
 import { Screen } from '../ui/Screen.tsx';
+import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
+import { IconBook, IconChevron, IconLogout, IconPalette, IconShield } from '../ui/icons.tsx';
 
 const NOTE: Record<Exclude<PushSupport, 'ok'>, string> = {
   'not-configured': 'As notificações do app Android ainda não estão ligadas no servidor (falta configurar o Firebase). Por enquanto, use o app pelo navegador para receber avisos.',
@@ -14,16 +16,20 @@ const NOTE: Record<Exclude<PushSupport, 'ok'>, string> = {
 };
 
 function InstallSteps() {
-  const step = { display: 'flex', gap: 10, alignItems: 'flex-start' } as const;
-  const n = { width: 26, height: 26, borderRadius: 13, background: 'var(--accent)', color: 'var(--on-accent)', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 13 } as const;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <>
       <span>No iPhone, as notificações só funcionam com o app instalado:</span>
-      <div style={step}><span style={n}>1</span><span>No Safari, toque em <strong>Compartilhar</strong> (o quadrado com a seta para cima).</span></div>
-      <div style={step}><span style={n}>2</span><span>Escolha <strong>Adicionar à Tela de Início</strong> e confirme.</span></div>
-      <div style={step}><span style={n}>3</span><span>Abra a Central pelo ícone novo e volte nesta tela.</span></div>
-    </div>
+      <ol className="steps">
+        <li>No Safari, toque em <strong>Compartilhar</strong> (o quadrado com a seta para cima).</li>
+        <li>Escolha <strong>Adicionar à Tela de Início</strong> e confirme.</li>
+        <li>Abra a Central pelo ícone novo e volte nesta tela.</li>
+      </ol>
+    </>
   );
+}
+
+function NavRow({ to, icon, title, hint }: { to: string; icon: ReactNode; title: string; hint: string }) {
+  return <Link to={to} className="row">{icon}<span className="grow"><strong>{title}</strong><span className="hint">{hint}</span></span><IconChevron /></Link>;
 }
 
 export function Settings() {
@@ -52,37 +58,30 @@ export function Settings() {
 
   return (
     <Screen title="Ajustes">
-      <section className="card" aria-labelledby="n" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <h2 id="n" style={{ margin: 0, fontSize: 17 }}>Notificações</h2>
+      <section className="card stack" aria-labelledby="n">
+        <h2 id="n">Notificações</h2>
         {support === 'needs-install' ? <InstallSteps /> : (
           <>
-            {enabled && <span role="status" style={{ color: 'var(--accent)', fontWeight: 700 }}>Notificações ativadas neste aparelho</span>}
+            {enabled && <span role="status" className="muted">Notificações ativadas neste aparelho</span>}
             {support !== 'ok' && <span className="muted">{NOTE[support]}</span>}
             {msg && <span role="alert" style={{ color: 'var(--danger)' }}>{msg}</span>}
             {support === 'ok' && <Button variant={enabled ? 'default' : 'primary'} loading={busy} onClick={toggle}>{enabled ? 'Desativar notificações' : 'Ativar notificações'}</Button>}
           </>
         )}
       </section>
-      <Link to="/ajustes/aparencia" className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', textDecoration: 'none', color: 'var(--text)', minHeight: 64 }}>
-        <span><strong style={{ fontSize: 17 }}>Aparência</strong><br /><span className="muted" style={{ fontSize: 13 }}>Estilo, cores, tamanhos e navegação</span></span>
-        <span aria-hidden="true" className="muted" style={{ fontSize: 22 }}>›</span>
-      </Link>
-      <Link to="/ajustes/api" className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', textDecoration: 'none', color: 'var(--text)', minHeight: 64 }}>
-        <span><strong style={{ fontSize: 17 }}>API de bots</strong><br /><span className="muted" style={{ fontSize: 13 }}>Documentação para ler e baixar</span></span>
-        <span aria-hidden="true" className="muted" style={{ fontSize: 22 }}>›</span>
-      </Link>
-      {user?.role === 'admin' && (
-        <Link to="/ajustes/admin" className="card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', textDecoration: 'none', color: 'var(--text)', minHeight: 64 }}>
-          <span><strong style={{ fontSize: 17 }}>Administração</strong><br /><span className="muted" style={{ fontSize: 13 }}>Usuários, convites, números e limites</span></span>
-          <span aria-hidden="true" className="muted" style={{ fontSize: 22 }}>›</span>
-        </Link>
-      )}
-      <section className="card" aria-labelledby="c" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <h2 id="c" style={{ margin: 0, fontSize: 17 }}>Conta</h2>
-        {user && <span className="muted">{user.name} · {user.email}</span>}
-        <Button variant="danger" onClick={async () => { await signOut(api); nav('/login', { replace: true }); }}>Sair</Button>
+      <div className="list">
+        <NavRow to="/ajustes/aparencia" icon={<IconPalette />} title="Aparência" hint="Estilo, cores, tamanhos e navegação" />
+        <NavRow to="/ajustes/api" icon={<IconBook />} title="API de bots" hint="Documentação para ler e baixar" />
+        {user?.role === 'admin' && <NavRow to="/ajustes/admin" icon={<IconShield />} title="Administração" hint="Usuários, convites, números e limites" />}
+      </div>
+      <section aria-labelledby="c">
+        <h2 id="c" className="sec-title">Conta</h2>
+        <div className="list">
+          {user && <div className="row" style={{ '--inset': '74px' } as CSSProperties}><Avatar name={user.name} size={44} person /><span className="grow"><strong className="ell">{user.name}</strong><span className="hint ell">{user.email}</span></span></div>}
+          <button type="button" className="row danger" onClick={async () => { await signOut(api); nav('/login', { replace: true }); }}><IconLogout />Sair</button>
+        </div>
       </section>
-      <p className="muted" style={{ textAlign: 'center', fontSize: 12 }}>Central v0.1</p>
+      <p className="hint" style={{ textAlign: 'center', margin: 0 }}>Central v0.1</p>
     </Screen>
   );
 }

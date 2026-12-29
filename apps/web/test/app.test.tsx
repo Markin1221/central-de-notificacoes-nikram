@@ -11,9 +11,9 @@ describe('app', () => {
   });
   it('tema A define as variáveis do mockup', () => {
     const css = readFileSync(resolve(__dirname, '../src/ui/theme/a.css'), 'utf8');
-    expect(css).toContain('--bg: #08110D');
+    expect(css).toContain('--bg: #11161A');
     expect(css).toContain('--accent: #25D366');
-    expect(css).toContain('--radius-card: calc(24px * var(--radius-scale))');
+    expect(css).toContain('--radius-card: calc(20px * var(--radius-scale))');
   });
 });
 void render;

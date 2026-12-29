@@ -17,8 +17,8 @@ export default defineConfig({
         description: 'Notificações e conversas dos seus projetos',
         display: 'standalone',
         start_url: '/',
-        background_color: '#08110D',
-        theme_color: '#08110D',
+        background_color: '#11161A',
+        theme_color: '#11161A',
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },

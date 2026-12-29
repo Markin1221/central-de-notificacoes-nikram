@@ -3,7 +3,6 @@ import { Link } from 'react-router';
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 import { Screen } from '../ui/Screen.tsx';
-import { IconBack } from '../ui/icons.tsx';
 
 export const DOC_URL = '/guia/api-bots.md';
 const FILE_NAME = 'central-api-bots.md';
@@ -43,7 +42,7 @@ export function ApiDocs() {
   }
 
   return (
-    <Screen title={<div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Link to="/ajustes" aria-label="Voltar" style={{ color: 'var(--text)', display: 'flex', width: 'var(--touch)', height: 'var(--touch)', alignItems: 'center', justifyContent: 'center' }}><IconBack /></Link><h1 style={{ margin: 0, fontSize: 28, fontWeight: 800 }}>API de bots</h1></div>}>
+    <Screen title="API de bots" back="/ajustes">
       <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <span className="muted" style={{ fontSize: 14 }}>Guia completo para mandar notificações e conversar com o app a partir dos seus projetos. Os exemplos já usam o endereço deste servidor.</span>
         <div className="adm-actions">

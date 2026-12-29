@@ -31,7 +31,7 @@ export function applyLayout(cfg: LayoutConfig, root: HTMLElement = document.docu
   root.dataset.depth = String(p.effects.depth);
   const meta = document.querySelector('meta[name="theme-color"]');
   meta?.setAttribute('content', p.tokens['--bg']);
-  if (!document.querySelector(`link[data-preset-font="${cfg.preset}"]`)) {
+  if (p.fonts.href && !document.querySelector(`link[data-preset-font="${cfg.preset}"]`)) {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
     l.href = p.fonts.href;

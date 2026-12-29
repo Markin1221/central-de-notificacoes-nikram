@@ -8,10 +8,10 @@ const config: CapacitorConfig = {
   webDir: 'offline',
   // Remote mode: the APK opens the published site, so every deploy updates the app.
   server: url ? { url, cleartext: false, errorPath: 'index.html', androidScheme: 'https' } : undefined,
-  backgroundColor: '#08110D',
+  backgroundColor: '#11161A',
   plugins: {
     PushNotifications: { presentationOptions: ['badge', 'sound', 'alert'] },
-    StatusBar: { overlaysWebView: false, backgroundColor: '#08110D', style: 'DARK' },
+    StatusBar: { overlaysWebView: false, backgroundColor: '#11161A', style: 'DARK' },
   },
   android: { allowMixedContent: false },
 };

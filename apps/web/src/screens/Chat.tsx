@@ -1,11 +1,11 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Message } from '@central/shared';
 import { useApi } from '../core/context.tsx';
 import { chronological, keys, upsertMessage, useBots, useMessages } from '../core/queries.ts';
 import { allowsReply, getRenderer } from '../plugins/registry.ts';
-import { Avatar } from '../ui/Avatar.tsx';
+import { Avatar, botIdentity } from '../ui/Avatar.tsx';
 import { InlineButtons } from '../ui/InlineButtons.tsx';
 import { ShapeBubble } from '../ui/ShapeBubble.tsx';
 import { IconBack, IconSend } from '../ui/icons.tsx';
@@ -66,7 +66,7 @@ function MessageItem({ m, botId, botName, quoted, first, last, enter, selected, 
   const cls = ['bubble', first && 'tail', last && 'end', note && 'note', high && 'high', m.priority === 'low' && 'low'].filter(Boolean).join(' ');
   return (
     <div data-msg={m.message_id} className={`msg-row ${mine ? 'mine' : 'bot'}${enter ? ' msg-enter' : ''}${selected ? ' selected' : ''}`} style={{ marginTop: first ? 14 : 2 }}>
-      {!mine && <div className="msg-av">{last && <Avatar name={botName} size={30} />}</div>}
+      {!mine && <div className="msg-av">{first && <Avatar name={botName} size={34} />}</div>}
       <div className="msg-col">
         <div className="msg-stack">
           {shape && quoted && (
@@ -87,11 +87,11 @@ function MessageItem({ m, botId, botName, quoted, first, last, enter, selected, 
               </button>
             )}
             <R message={m} botId={botId} />
-            <span className="meta">{m.edit_date ? 'editada · ' : ''}{clock(m.date)}{mine && <Ticks />}</span>
+            <span className="meta">{m.edit_date ? 'editada ' : ''}{clock(m.date)}{mine && <Ticks />}</span>
           </div>}
           {!mine && <InlineButtons message={m} botId={botId} attached />}
         </div>
-        {shape && (last || selected || m.edit_date) && <span className="msg-foot">{m.edit_date ? 'editada · ' : ''}{clock(m.date)}{mine && <Ticks />}</span>}
+        {shape && (last || selected || m.edit_date) && <span className="msg-foot">{m.edit_date ? 'editada ' : ''}{clock(m.date)}{mine && <Ticks />}</span>}
         {selected && (
           <div className="msg-actions">
             {!mine && allowsReply(m) && <button type="button" onClick={() => onReply(m)}><IcReply />Responder</button>}
@@ -192,14 +192,14 @@ export function Chat() {
   return (
     <div style={{ display: 'flex', height: '100%' }}>
       {wide && <ConversationsPane activeId={botId} />}
-      <div style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', '--bot': botIdentity(name).color } as CSSProperties}>
         <header className="chat-head">
           {!wide && <Link to="/conversas" aria-label="Voltar" className="icon-btn" style={{ width: 'var(--touch)', height: 'var(--touch)', color: 'var(--text)' }}><IconBack /></Link>}
           {wide && <span style={{ width: 6 }} />}
-          <div className="av"><Avatar name={name} size={42} /></div>
+          <Avatar name={name} size={42} />
           <div style={{ minWidth: 0, flex: 1 }}>
             <h1>{name}</h1>
-            <span className="sub">{bot ? STATUS[bot.delivery_mode] : 'bot'}{bot?.muted ? ' · silenciado' : ''}</span>
+            <span className="sub">{bot ? STATUS[bot.delivery_mode] : 'bot'}{bot?.muted ? ', silenciado' : ''}</span>
           </div>
         </header>
 

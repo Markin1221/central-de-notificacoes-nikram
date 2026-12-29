@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type CSSProperties, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { BotDto } from '@central/shared';
 import { useApi } from '../core/context.tsx';
@@ -7,27 +7,28 @@ import { Screen } from '../ui/Screen.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Field } from '../ui/Field.tsx';
-import { IconCopy } from '../ui/icons.tsx';
+import { IconAlarm, IconBell, IconChevron, IconCopy, IconKey, IconTrash } from '../ui/icons.tsx';
 
 function TokenCard({ name, token, onClose }: { name: string; token: string; onClose: () => void }) {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const curl = `curl "${origin}/bot${token}/sendMessage?text=${encodeURIComponent('Olá')}"`;
   const [copied, setCopied] = useState<string | null>(null);
   const copy = async (what: string, v: string) => { try { await navigator.clipboard.writeText(v); setCopied(what); } catch { setCopied(null); } };
-  const code = { background: 'var(--bg)', borderRadius: 14, padding: '10px 12px', fontFamily: 'ui-monospace, monospace', fontSize: 13, overflowWrap: 'anywhere' as const, color: 'var(--accent)' };
   return (
-    <section aria-label={`Token do ${name}`} className="card" style={{ borderColor: 'var(--accent)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <strong>Token do {name}</strong>
-      <span className="muted" style={{ fontSize: 13 }}>Guarde agora: ele só aparece uma vez. Quem tiver o token manda mensagens em nome do bot.</span>
-      <code style={code}>{token}</code>
+    <section aria-label={`Token do ${name}`} className="card stack" style={{ borderColor: 'var(--accent)' }}>
+      <h2>Token do {name}</h2>
+      <span className="hint">Guarde agora: ele só aparece uma vez. Quem tiver o token manda mensagens em nome do bot.</span>
+      <code className="code" style={{ color: 'var(--accent)' }}>{token}</code>
       <Button onClick={() => copy('token', token)}><IconCopy />{copied === 'token' ? 'Copiado' : 'Copiar token'}</Button>
-      <span className="muted" style={{ fontSize: 13 }}>Teste do terminal:</span>
-      <code style={{ ...code, color: 'var(--text)' }}>{curl}</code>
+      <span className="hint">Para testar, rode no terminal:</span>
+      <code className="code">{curl}</code>
       <Button onClick={() => copy('curl', curl)}><IconCopy />{copied === 'curl' ? 'Copiado' : 'Copiar comando'}</Button>
       <Button variant="primary" onClick={onClose}>Já guardei</Button>
     </section>
   );
 }
+
+const CONNECTION: Record<BotDto['delivery_mode'], string> = { polling: 'Polling', webhook: 'Webhook', ws: 'Ao vivo' };
 
 function BotRow({ b, onToken }: { b: BotDto; onToken: (name: string, t: string) => void }) {
   const api = useApi();
@@ -44,23 +45,27 @@ function BotRow({ b, onToken }: { b: BotDto; onToken: (name: string, t: string) 
     await api.bots.remove(b.id);
     await refresh();
   };
+  const state = [CONNECTION[b.delivery_mode], b.muted && 'silenciado', b.alarm && 'alarme ligado'].filter(Boolean).join(', ');
   return (
-    <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+    <details className="bot-card">
+      <summary className="row" style={{ '--inset': '74px' } as CSSProperties}>
         <Avatar name={b.name} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 800 }}>{b.name}</div>
-          <div className="muted" style={{ fontSize: 12 }}>{b.muted ? 'Silenciado · ' : ''}{b.alarm ? '🚨 Alarme ligado · ' : ''}entrega: {b.delivery_mode}</div>
+        <span className="grow"><strong className="ell">{b.name}</strong><span className="hint">{state}</span></span>
+        <span className="chev" style={{ display: 'flex', color: 'var(--text-2)' }}><IconChevron /></span>
+      </summary>
+      <div className="body">
+        <button type="button" className="row" aria-label={`${b.muted ? 'Ativar som de' : 'Silenciar'} ${b.name}`} aria-pressed={!b.muted} onClick={mute}>
+          <IconBell /><span className="grow"><strong>Notificar no aparelho</strong></span><span className="switch" />
+        </button>
+        <button type="button" className="row" aria-label={`${b.alarm ? 'Desligar' : 'Ligar'} alarme de ${b.name}`} aria-pressed={b.alarm} onClick={alarm}>
+          <IconAlarm /><span className="grow"><strong>Alarme nos urgentes</strong><span className="hint">Toca e repete até você abrir a conversa</span></span><span className="switch" />
+        </button>
+        <div className="quiet">
+          <Button aria-label={`Novo token para ${b.name}`} onClick={regen}><IconKey />Novo token</Button>
+          <Button aria-label={`Apagar ${b.name}`} variant="danger" onClick={remove}><IconTrash />Apagar</Button>
         </div>
       </div>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <Button aria-label={`${b.muted ? 'Ativar som de' : 'Silenciar'} ${b.name}`} onClick={mute} style={{ flex: '1 1 100px' }}>{b.muted ? 'Ativar som' : 'Silenciar'}</Button>
-        <Button aria-label={`${b.alarm ? 'Desligar' : 'Ligar'} alarme de ${b.name}`} aria-pressed={b.alarm} variant={b.alarm ? 'primary' : 'default'} onClick={alarm} style={{ flex: '1 1 100px' }}>{b.alarm ? 'Alarme ligado' : 'Ligar alarme'}</Button>
-        <Button aria-label={`Novo token para ${b.name}`} onClick={regen} style={{ flex: '1 1 100px' }}>Novo token</Button>
-        <Button aria-label={`Apagar ${b.name}`} variant="danger" onClick={remove} style={{ flex: '1 1 100px' }}>Apagar</Button>
-      </div>
-      {b.alarm && <span className="muted" style={{ fontSize: 13 }}>Mensagens com prioridade alta tocam alarme: tela cheia com som no app aberto, despertador no app Android e notificação repetida no iPhone (a cada 15 s, depois a cada minuto, por até 2 h) até você abrir a conversa.</span>}
-    </div>
+    </details>
   );
 }
 
@@ -90,12 +95,12 @@ export function Bots() {
   return (
     <Screen title="Bots">
       {shown && <TokenCard {...shown} onClose={() => setShown(null)} />}
-      <form onSubmit={create} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <form onSubmit={create} className="card create">
         <Field label="Nome do bot" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Deploy, Loja, Servidor" maxLength={64} error={error} />
         <Button variant="primary" type="submit" loading={busy}>Criar</Button>
       </form>
       {isLoading && <p className="muted">Carregando…</p>}
-      {data?.map((b) => <BotRow key={b.id} b={b} onToken={(n, t) => setShown({ name: n, token: t })} />)}
+      {!!data?.length && <div className="list">{data.map((b) => <BotRow key={b.id} b={b} onToken={(n, t) => setShown({ name: n, token: t })} />)}</div>}
     </Screen>
   );
 }
