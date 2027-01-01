@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { pgTable, serial, text, timestamp, integer, boolean, jsonb, bigserial, index, uniqueIndex, primaryKey, customType } from 'drizzle-orm/pg-core';
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
@@ -67,7 +68,10 @@ export const messages = pgTable('messages', {
   alarmNextAt: timestamp('alarm_next_at', { withTimezone: true }),
   alarmCount: integer('alarm_count').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index('messages_bot_idx').on(t.botId, t.id), index('messages_alarm_idx').on(t.alarmNextAt)]);
+}, (t) => [index('messages_bot_idx').on(t.botId, t.id), index('messages_alarm_idx').on(t.alarmNextAt),
+  // The conversation list asks these for every bot on every new message.
+  index('messages_unread_idx').on(t.botId).where(sql`direction = 'bot_to_user' and read_at is null and deleted_at is null`),
+  index('messages_reply_idx').on(t.botId, t.id).where(sql`direction = 'user_to_bot'`)]);
 
 /** Message photos (message_id set) and profile pictures (message_id null). */
 export const images = pgTable('images', {

@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-import { precacheAndRoute } from 'workbox-precaching';
+import { matchPrecache, precacheAndRoute } from 'workbox-precaching';
 import { notificationOptions, notificationTarget, type PushPayload } from './sw-logic.ts';
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: Array<{ url: string; revision: string | null }> };
@@ -7,6 +7,13 @@ declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: Array<{ url: str
 precacheAndRoute(self.__WB_MANIFEST);
 self.addEventListener('install', () => { void self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
+
+// Opening a notification lands on /c/…: answer from the phone instead of waiting for the server to wake up.
+self.addEventListener('fetch', (e) => {
+  const { pathname } = new URL(e.request.url);
+  if (e.request.mode !== 'navigate' || pathname === '/' || /^\/(api|docs|health|guia)(\/|$)|^\/bot[^/]*\//.test(pathname)) return;
+  e.respondWith(matchPrecache('/index.html').then((r) => r ?? fetch(e.request)));
+});
 
 self.addEventListener('push', (e) => {
   let p: PushPayload;

@@ -1,0 +1,2 @@
+CREATE INDEX "messages_unread_idx" ON "messages" USING btree ("bot_id") WHERE direction = 'bot_to_user' and read_at is null and deleted_at is null;--> statement-breakpoint
+CREATE INDEX "messages_reply_idx" ON "messages" USING btree ("bot_id","id") WHERE direction = 'user_to_bot';

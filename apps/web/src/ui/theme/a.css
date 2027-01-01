@@ -258,7 +258,8 @@ code, pre { font-family: var(--font-mono, ui-monospace, monospace); }
 [data-bubble="flat"] .mine .quote b, [data-bubble="outline"] .mine .quote b { color: inherit; }
 
 /* ---------- Admin ---------- */
-.adm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.adm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 700px) { .adm-grid { grid-template-columns: repeat(3, 1fr); } }
 .adm-stat { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: calc(18px * var(--radius-scale)); background: var(--surface); border: 1px solid var(--border); }
 .adm-stat strong { font-size: 30px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .adm-stat span { font-size: 13px; color: var(--text-2); line-height: 1.3; }
@@ -389,7 +390,7 @@ a.row:active { background: var(--surface-2); }
 .nav > div { height: var(--nav-height); display: flex; max-width: 560px; margin: 0 auto; }
 .nav a { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; font-size: var(--nav-label); font-weight: 500; color: var(--text-2); }
 .nav a .ic { position: relative; display: flex; }
-.nav a .count { position: absolute; top: -7px; left: 14px; min-width: 19px; height: 19px; padding: 0 5px; font-size: 11.5px; box-shadow: 0 0 0 2.5px var(--bg); }
+.nav a .count { position: absolute; top: -8px; left: 17px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; box-shadow: 0 0 0 2.5px var(--bg); }
 .nav a.active, .side a.active { color: var(--text); font-weight: 700; }
 a.active > .ic .nav-ic, .side a.active .nav-ic { fill: color-mix(in srgb, currentColor 28%, transparent); }
 .side { width: 236px; flex-shrink: 0; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; padding: 22px 12px; }
@@ -466,3 +467,9 @@ input[type="color"]::-webkit-color-swatch { border: 2px solid var(--border-stron
 [data-bubble="shape"] .mine .bubble.has-photo { background: var(--bubble-mine, var(--mine)); color: var(--on-bubble-mine, var(--on-mine)); }
 [data-bubble="shape"] .bubble.has-photo.tail::before { display: none; }
 .photo-pick + .row > svg { width: 20px !important; height: 20px !important; }
+.fmt p { margin: 0 0 8px; }
+.fmt p:last-child { margin: 0; }
+.composer-field textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The time sits on the last line of text when it fits, instead of taking a line of its own. */
+.bubble .fmt, .bubble .fmt p:last-child { display: inline; }
+[data-bubble="flat"] .bot .bubble:not(.note) .meta { margin-left: 6px; }

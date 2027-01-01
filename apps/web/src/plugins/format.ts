@@ -33,7 +33,7 @@ export function formatText(text: string, parseMode: 'Markdown' | 'HTML' | null |
   if (parseMode === 'HTML') return purify(text.replace(/\n/g, '<br>'));
   if (parseMode === 'Markdown') {
     const html = marked.parse(text, { async: false, gfm: true, breaks: true }) as string;
-    return purify(html).replace(/^<p>([\s\S]*)<\/p>\s*$/, '$1');
+    return purify(html).trim();
   }
   return escape(text).replace(/\n/g, '<br>');
 }

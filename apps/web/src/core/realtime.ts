@@ -52,13 +52,17 @@ export function startRealtime(qc: QueryClient, opts: RealtimeOptions) {
     ws.onmessage = (m) => { try { handle(JSON.parse(String(m.data))); } catch { /* ignore malformed */ } };
     ws.onclose = () => {
       ws = null;
-      if (stopped) return;
+      if (stopped || document.visibilityState === 'hidden') return; // a forgotten tab must not keep waking the server; push covers it
       timer = setTimeout(connect, backoff(attempt++));
     };
   };
 
-  const onVisible = () => { if (typeof document !== 'undefined' && document.visibilityState === 'visible') void qc.invalidateQueries(); };
-  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
+  const onVisible = () => {
+    if (document.visibilityState !== 'visible') return;
+    void qc.invalidateQueries();
+    if (!ws) { clearTimeout(timer); connect(); }
+  };
+  document.addEventListener('visibilitychange', onVisible);
   connect();
 
   return {
@@ -66,7 +70,7 @@ export function startRealtime(qc: QueryClient, opts: RealtimeOptions) {
       stopped = true;
       clearTimeout(timer);
       ws?.close();
-      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
     },
   };
 }

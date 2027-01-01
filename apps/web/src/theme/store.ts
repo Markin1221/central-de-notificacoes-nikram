@@ -1,8 +1,10 @@
 import { create } from 'zustand';
 import { defaultLayout, parseLayout, type LayoutConfig } from '@central/shared';
+import { readCache } from '../core/cache.ts';
 import type { Api } from '../core/api.ts';
 
 const KEY = 'central-device-id';
+const cached = readCache();
 const DEFAULT = defaultLayout('A');
 export function deviceId(): string {
   try {
@@ -24,10 +26,10 @@ interface LayoutState {
 }
 
 export const useLayout = create<LayoutState>((set, get) => ({
-  account: null,
-  device: null,
+  account: cached?.account ?? null,
+  device: cached?.device ?? null,
   draft: null,
-  ready: false,
+  ready: !!cached,
   effective: () => get().draft ?? get().device ?? get().account ?? DEFAULT,
   load: async (api) => {
     try {

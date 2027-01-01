@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { messagePreview, type Message } from '@central/shared';
@@ -202,6 +202,34 @@ export function Chat() {
   const sameGroup = (a: Message | undefined, b: Message | undefined) =>
     !!a && !!b && !a.reply_markup?.inline_keyboard?.length && a.from.is_bot === b.from.is_bot && Math.abs(b.date - a.date) <= GROUP_GAP && dayLabel(a.date) === dayLabel(b.date);
 
+  // Kept between keystrokes: typing must not draw the whole conversation again.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const rows = useMemo(() => list.map((m, i) => {
+    const prev = list[i - 1];
+    const next = list[i + 1];
+    const day = dayLabel(m.date);
+    const newDay = !prev || dayLabel(prev.date) !== day;
+    return (
+      <Fragment key={m.message_id}>
+        {newDay && <div className="day-pill">{day}</div>}
+        <MessageItem
+          m={m}
+          botId={botId}
+          botName={name}
+          botAvatar={bot?.avatar}
+          quoted={m.reply_to_message_id ? byId.get(m.reply_to_message_id) : undefined}
+          first={!sameGroup(prev, m)}
+          last={!sameGroup(m, next)}
+          enter={seen.current !== null && !seen.current.has(m.message_id)}
+          selected={selected === m.message_id}
+          onSelect={() => setSelected((s) => (s === m.message_id ? null : m.message_id))}
+          onReply={startReply}
+          onPriority={changePriority}
+        />
+      </Fragment>
+    );
+  }), [q.data, selected, botId, name, bot?.avatar]);
+
   return (
     <div style={{ display: 'flex', height: '100%' }}>
       {wide && <ConversationsPane activeId={botId} />}
@@ -228,31 +256,7 @@ export function Chat() {
                   <span className="muted" style={{ fontSize: 14 }}>Quando {name} enviar uma notificação, ela aparece aqui.</span>
                 </div>
               )}
-              {list.map((m, i) => {
-                const prev = list[i - 1];
-                const next = list[i + 1];
-                const day = dayLabel(m.date);
-                const newDay = !prev || dayLabel(prev.date) !== day;
-                return (
-                  <Fragment key={m.message_id}>
-                    {newDay && <div className="day-pill">{day}</div>}
-                    <MessageItem
-                      m={m}
-                      botId={botId}
-                      botName={name}
-                      botAvatar={bot?.avatar}
-                      quoted={m.reply_to_message_id ? byId.get(m.reply_to_message_id) : undefined}
-                      first={!sameGroup(prev, m)}
-                      last={!sameGroup(m, next)}
-                      enter={seen.current !== null && !seen.current.has(m.message_id)}
-                      selected={selected === m.message_id}
-                      onSelect={() => setSelected((s) => (s === m.message_id ? null : m.message_id))}
-                      onReply={startReply}
-                      onPriority={changePriority}
-                    />
-                  </Fragment>
-                );
-              })}
+              {rows}
             </div>
           </main>
           {away && <button type="button" className="to-bottom" aria-label="Ir para a última mensagem" onClick={() => toBottom()}><IcDown /></button>}

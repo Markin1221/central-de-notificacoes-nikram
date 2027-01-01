@@ -6,6 +6,18 @@ import { updates } from '../src/db/schema.ts';
 let t: TestCtx;
 afterEach(async () => { await t?.close(); });
 
+it('aviso de prioridade baixa não entra em "Precisam de você"', async () => {
+  const t = await createTestApp();
+  const a = await registerUser(t.app);
+  const bot = await createBot(t.app, a);
+  const pending = async () => (await api(t.app, 'GET', '/api/v1/conversations', undefined, a)).json[0].pending_actions;
+  await botCall(t.app, bot.token, 'sendMessage', { text: 'x', priority: 'low' });
+  expect(await pending()).toBe(0);
+  await botCall(t.app, bot.token, 'sendMessage', { text: 'x' });
+  expect(await pending()).toBe(1);
+  await t.close();
+});
+
 describe('conversas', () => {
   it('fluxo: bot envia → conversa com unread → usuário responde → update message', async () => {
     t = await createTestApp();

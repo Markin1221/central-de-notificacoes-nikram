@@ -6,7 +6,7 @@ import { useWide } from '../ui/useWide.ts';
 import { Avatar } from '../ui/Avatar.tsx';
 import { relativeTime } from '../ui/time.ts';
 import { Count } from '../ui/BottomNav.tsx';
-import { IconMuted } from '../ui/icons.tsx';
+import { IconChat, IconMuted } from '../ui/icons.tsx';
 
 export function ConversationRow({ c, active }: { c: ConversationDto; active?: boolean }) {
   const m = c.last_message;
@@ -55,7 +55,7 @@ export function Conversations() {
     return (
       <div style={{ display: 'flex', height: '100%' }}>
         <ConversationsPane />
-        <div className="muted" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center' }}>Escolha uma conversa para abrir aqui.</div>
+        <div className="muted" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center' }}><IconChat />Escolha uma conversa para abrir aqui.</div>
       </div>
     );
   }

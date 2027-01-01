@@ -36,7 +36,8 @@ function PendingCard({ c }: { c: ConversationDto }) {
 export function Home() {
   const { data, isLoading } = useConversations();
   const list = data ?? [];
-  const pending = list.filter((c) => c.pending_actions > 0 && c.last_message);
+  const pending = list.filter((c) => c.pending_actions > 0 && c.last_message)
+    .sort((a, b) => Number(b.last_message!.priority === 'high') - Number(a.last_message!.priority === 'high'));
   const rest = list.filter((c) => !pending.includes(c));
   const cfg = useEffectiveLayout();
   const sections: Record<HomeSection, ReactNode> = {

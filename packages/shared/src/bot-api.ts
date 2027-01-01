@@ -56,9 +56,6 @@ export interface Message {
   edit_date?: number;
 }
 
-/** One-line text for lists, quotes and notifications. */
-export const messagePreview = (m: Pick<Message, 'text' | 'photo'>) => (m.photo ? `📷 ${m.text || 'Foto'}` : m.text);
-
 export interface CallbackQuery { id: string; data: string; message: Message }
 
 export type Update = { update_id: number } & ({ message: Message } | { callback_query: CallbackQuery });

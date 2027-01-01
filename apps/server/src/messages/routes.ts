@@ -24,9 +24,9 @@ messageRoutes.get('/conversations', async (c) => {
     select b.id, b.name, b.avatar, b.muted, b.owner_id,
       (select row_to_json(m) from (select * from messages m where m.bot_id = b.id and m.deleted_at is null order by m.id desc limit 1) m) as last,
       (select count(*)::int from messages m where m.bot_id = b.id and m.direction = 'bot_to_user' and m.read_at is null and m.deleted_at is null) as unread,
-      (select count(*)::int from messages m where m.bot_id = b.id and m.direction = 'bot_to_user' and m.deleted_at is null
+      (select count(*)::int from (select 1 from messages m where m.bot_id = b.id and m.direction = 'bot_to_user' and m.deleted_at is null and m.priority <> 'low'
          and (m.reply_markup is not null or m.type = 'conversation')
-         and m.id > coalesce((select max(u.id) from messages u where u.bot_id = b.id and u.direction = 'user_to_bot'), 0)) as pending
+         and m.id > coalesce((select max(u.id) from messages u where u.bot_id = b.id and u.direction = 'user_to_bot'), 0) limit 100) p) as pending
     from bots b where b.owner_id = ${user.id}`);
   const list = (rows as any[]).map((r) => {
     const last = r.last && {

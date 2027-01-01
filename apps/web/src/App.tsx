@@ -1,6 +1,4 @@
-import { ApiDocs } from './screens/ApiDocs.tsx';
-import { Admin } from './screens/Admin.tsx';
-import { useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { isNative, listenNotificationTaps } from './core/native.ts';
 import { resyncPush } from './core/push.ts';
@@ -15,11 +13,14 @@ import { Chat } from './screens/Chat.tsx';
 import { Bots } from './screens/Bots.tsx';
 import { Settings } from './screens/Settings.tsx';
 import { Forgot, Reset, Verify } from './screens/Recover.tsx';
-import { Appearance } from './screens/Appearance.tsx';
 import './plugins/builtin.tsx';
 import { AppShell } from './ui/AppShell.tsx';
-import { Roteiro } from './screens/Roteiro.tsx';
 import { RememberPlace } from './core/lastPlace.ts';
+
+const ApiDocs = lazy(() => import('./screens/ApiDocs.tsx').then((m) => ({ default: m.ApiDocs })));
+const Admin = lazy(() => import('./screens/Admin.tsx').then((m) => ({ default: m.Admin })));
+const Appearance = lazy(() => import('./screens/Appearance.tsx').then((m) => ({ default: m.Appearance })));
+const Roteiro = lazy(() => import('./screens/Roteiro.tsx').then((m) => ({ default: m.Roteiro })));
 
 function Protected({ children }: { children: ReactNode }) {
   const status = useSession((s) => s.status);
@@ -27,7 +28,7 @@ function Protected({ children }: { children: ReactNode }) {
   const loc = useLocation();
   if (status === 'out') return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
   if (status === 'loading' || !ready) return null; // splash is on screen
-  return <AppShell>{children}</AppShell>;
+  return <AppShell><Suspense>{children}</Suspense></AppShell>;
 }
 
 function GuestOnly({ children }: { children: ReactNode }) {

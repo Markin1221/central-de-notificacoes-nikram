@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { brotliDecompressSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createTestApp, api, type TestCtx } from './helpers.ts';
@@ -27,6 +28,13 @@ describe('app estático', () => {
     expect(await (await t.app.request('/assets/x.js')).text()).toBe('console.log(1)');
     const sw = await t.app.request('/sw.js');
     expect(sw.headers.get('cache-control')).toBe('no-cache');
+  });
+  it('comprime, e não reenvia o que o navegador já tem', async () => {
+    const r = await t.app.request('/assets/x.js', { headers: { 'accept-encoding': 'gzip, br' } });
+    expect(r.headers.get('content-encoding')).toBe('br');
+    expect(brotliDecompressSync(Buffer.from(await r.arrayBuffer())).toString()).toBe('console.log(1)');
+    const again = await t.app.request('/sw.js', { headers: { 'if-none-match': (await t.app.request('/sw.js')).headers.get('etag')! } });
+    expect(again.status).toBe(304);
   });
   it('API continua com 404 JSON', async () => {
     const r = await api(t.app, 'GET', '/api/v1/nada');

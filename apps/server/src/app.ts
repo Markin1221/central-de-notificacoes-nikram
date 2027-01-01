@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { createNodeWebSocket } from '@hono/node-ws';
 import { mountWs } from './realtime/ws.ts';
+import { compress } from 'hono/compress';
 import { cors } from 'hono/cors';
 import type { Config } from './config.ts';
 import type { Db } from './db/client.ts';
@@ -45,6 +46,7 @@ export function createApp(input: Omit<Deps, 'clock' | 'limits'> & { clock?: () =
   app.onError(handleError);
   app.notFound((c) => c.json(errorBody(404, 'Not Found'), 404));
   app.use('*', async (c, next) => { c.set('deps', deps); await next(); });
+  app.use('/api/*', compress());
   const origins = deps.config.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
   if (origins.length) app.use('/api/*', cors({ origin: origins, credentials: true }));
 

@@ -13,7 +13,8 @@ export function AlarmOverlay() {
   const api = useApi();
   const qc = useQueryClient();
   const nav = useNavigate();
-  const q = useQuery({ queryKey: alarmsKey, queryFn: () => api.alarms(), refetchInterval: 15_000, refetchOnWindowFocus: true });
+  // New alarms arrive by websocket; asking in a loop kept the server and the database awake.
+  const q = useQuery({ queryKey: alarmsKey, queryFn: () => api.alarms(), refetchInterval: (q) => (q.state.data?.length ? 15_000 : false), refetchOnWindowFocus: true });
   const alarms = q.data ?? [];
   const [blocked, setBlocked] = useState(false);
   const on = alarms.length > 0;
