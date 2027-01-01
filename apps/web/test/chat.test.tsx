@@ -3,6 +3,7 @@ import { screen, waitFor, within, act } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { Message } from '@central/shared';
 import { renderApp, fakeApi } from './utils.tsx';
+import * as photo from '../src/core/photo.ts';
 import { upsertMessage } from '../src/core/queries.ts';
 
 const now = Math.floor(Date.now() / 1000);
@@ -26,6 +27,22 @@ describe('conversa', () => {
     act(() => upsertMessage(qc, 1, mine));
     await waitFor(() => expect(screen.getAllByText('roda o teste')).toHaveLength(1));
     expect(screen.getByLabelText('Mensagem')).toHaveValue('');
+  });
+
+  it('manda foto sem texto, e a foto recebida abre em tela cheia', async () => {
+    vi.spyOn(photo, 'shrinkPhoto').mockResolvedValue('data:image/jpeg;base64,AAAA');
+    const pic = { id: 'abc', mime: 'image/jpeg', size: 3, width: 800, height: 600 };
+    const { api } = setup([m(1, { text: 'gráfico', photo: pic })], { reply: vi.fn(async () => m(6, { text: '', photo: pic, from: { id: 9, is_bot: false, name: 'Eu' } })) });
+    await userEvent.click(await screen.findByRole('button', { name: 'Abrir foto: gráfico' }));
+    expect(screen.getByRole('dialog', { name: 'Foto' }).querySelector('img')).toHaveAttribute('src', '/api/v1/images/abc');
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Enviar' })).toBeDisabled();
+    await userEvent.upload(screen.getByLabelText('Escolher foto'), new File(['x'], 'a.jpg', { type: 'image/jpeg' }));
+    expect(await screen.findByAltText('Foto que vai ser enviada')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(api.reply).toHaveBeenCalledWith(1, '', undefined, 'data:image/jpeg;base64,AAAA');
+    await waitFor(() => expect(screen.queryByAltText('Foto que vai ser enviada')).toBeNull());
   });
 
   it('Shift+Enter pula linha e Enter envia', async () => {

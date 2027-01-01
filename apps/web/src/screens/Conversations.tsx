@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import type { ConversationDto } from '@central/shared';
+import { messagePreview, type ConversationDto } from '@central/shared';
 import { useConversations } from '../core/queries.ts';
 import { Screen } from '../ui/Screen.tsx';
 import { useWide } from '../ui/useWide.ts';
@@ -12,7 +12,7 @@ export function ConversationRow({ c, active }: { c: ConversationDto; active?: bo
   const m = c.last_message;
   return (
     <Link to={`/c/${c.bot.id}`} aria-current={active ? 'page' : undefined} className={`row conv${c.unread ? ' unread' : ''}${active ? ' active' : ''}`}>
-      <Avatar name={c.bot.name} size={50} />
+      <Avatar name={c.bot.name} src={c.bot.avatar} size={50} />
       <div className="grow">
         <div className="top">
           <span className="name ell">{c.bot.name}</span>
@@ -20,7 +20,7 @@ export function ConversationRow({ c, active }: { c: ConversationDto; active?: bo
           {m && <span className="time">{relativeTime(m.date)}</span>}
         </div>
         <div className="bottom">
-          <span className="preview">{m ? (m.from.is_bot ? '' : 'Você: ') + m.text : 'Sem mensagens'}</span>
+          <span className="preview">{m ? (m.from.is_bot ? '' : 'Você: ') + messagePreview(m) : 'Sem mensagens'}</span>
           {c.unread > 0 && <Count n={c.unread} />}
         </div>
       </div>

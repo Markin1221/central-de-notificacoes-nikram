@@ -34,10 +34,18 @@ export function makeSendMessageSchema(maxText: number) {
 }
 export type SendMessageParams = z.infer<ReturnType<typeof makeSendMessageSchema>>;
 
+/** sendPhoto: like sendMessage, with `caption` in place of `text`. The photo itself is checked apart. */
+export const makeSendPhotoSchema = (maxText: number) =>
+  makeSendMessageSchema(maxText).omit({ text: true }).extend({ caption: z.string().max(maxText, 'message is too long').default('') });
+
+export interface Photo { id: string; mime: string; size: number; width: number; height: number }
+
 export interface Message {
   message_id: number;
   date: number;
+  /** The caption when there is a photo; may be empty then. */
   text: string;
+  photo?: Photo | null;
   parse_mode?: 'Markdown' | 'HTML' | null;
   type: string;
   payload: unknown | null;
@@ -47,6 +55,9 @@ export interface Message {
   from: { id: number; is_bot: boolean; name: string };
   edit_date?: number;
 }
+
+/** One-line text for lists, quotes and notifications. */
+export const messagePreview = (m: Pick<Message, 'text' | 'photo'>) => (m.photo ? `📷 ${m.text || 'Foto'}` : m.text);
 
 export interface CallbackQuery { id: string; data: string; message: Message }
 

@@ -6,12 +6,13 @@ import { bots } from '../db/schema.ts';
 import { ApiError, readJson, validate } from '../http.ts';
 import { requireUser, type AuthEnv } from '../auth/middleware.ts';
 import { generateToken, type Bot } from './tokens.ts';
+import { readPicture, replaceAvatar } from '../images/images.ts';
 import type { Db } from '../db/client.ts';
 
 export const botDto = (b: Bot) => ({ id: b.id, name: b.name, avatar: b.avatar, muted: b.muted, default_priority: b.defaultPriority, delivery_mode: b.deliveryMode, alarm: b.alarm });
 
 const Create = z.object({ name: z.string().min(1).max(64), avatar: z.string().max(2048).optional() });
-const Patch = z.object({ name: z.string().min(1).max(64).optional(), avatar: z.string().max(2048).nullable().optional(), muted: z.boolean().optional(), default_priority: z.enum(['low', 'normal', 'high']).optional(), alarm: z.boolean().optional() });
+const Patch = z.object({ name: z.string().min(1).max(64).optional(), avatar: z.string().max(2048).nullable().optional(), photo: z.string().min(1).nullable().optional(), muted: z.boolean().optional(), default_priority: z.enum(['low', 'normal', 'high']).optional(), alarm: z.boolean().optional() });
 
 export async function ownedBot(db: Db, userId: number, id: string | number): Promise<Bot> {
   const n = Number(id);
@@ -48,10 +49,14 @@ botRoutes.post('/bots', async (c) => {
 });
 
 botRoutes.patch('/bots/:id', async (c) => {
-  const { db } = c.get('deps');
+  const { db, config } = c.get('deps');
   const b = await ownedBot(db, c.get('user').id, c.req.param('id'));
   const body = validate(Patch, await readJson(c));
-  const [u] = await db.update(bots).set({ name: body.name, avatar: body.avatar, muted: body.muted, defaultPriority: body.default_priority, alarm: body.alarm }).where(eq(bots.id, b.id)).returning();
+  const pic = body.photo ? await readPicture(body.photo, config) : null;
+  const u = await db.transaction(async (tx) => {
+    const avatar = body.photo === undefined ? body.avatar : await replaceAvatar(tx, b.ownerId, b.avatar, pic);
+    return (await tx.update(bots).set({ name: body.name, avatar, muted: body.muted, defaultPriority: body.default_priority, alarm: body.alarm }).where(eq(bots.id, b.id)).returning())[0];
+  });
   return c.json(botDto(u));
 });
 
@@ -66,6 +71,9 @@ botRoutes.post('/bots/:id/token', async (c) => {
 botRoutes.delete('/bots/:id', async (c) => {
   const { db } = c.get('deps');
   const b = await ownedBot(db, c.get('user').id, c.req.param('id'));
-  await db.delete(bots).where(eq(bots.id, b.id));
+  await db.transaction(async (tx) => {
+    await replaceAvatar(tx, b.ownerId, b.avatar, null);
+    await tx.delete(bots).where(eq(bots.id, b.id));
+  });
   return c.body(null, 204);
 });

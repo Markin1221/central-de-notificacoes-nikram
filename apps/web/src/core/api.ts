@@ -39,6 +39,7 @@ export function createApi(opts: ApiOptions = {}) {
     register: (email: string, password: string, name: string, invite?: string) => call<{ user: UserDto }>('POST', '/auth/register', { email, password, name, invite }).then((r) => r.user),
     logout: () => call<void>('POST', '/auth/logout', undefined, { silent401: true }),
     me: () => call<UserDto>('GET', '/me', undefined, { silent401: true }),
+    setPhoto: (photo: string | null) => call<UserDto>('PATCH', '/me', { photo }),
     features: () => call<{ mail: boolean; registration: 'open' | 'invite' | 'closed' }>('GET', '/features'),
     forgot: (email: string) => call<void>('POST', '/auth/forgot', { email }),
     reset: (token: string, password: string) => call<void>('POST', '/auth/reset', { token, password }),
@@ -46,7 +47,7 @@ export function createApi(opts: ApiOptions = {}) {
     bots: {
       list: () => call<BotDto[]>('GET', '/bots'),
       create: (name: string) => call<{ bot: BotDto; token: string }>('POST', '/bots', { name }),
-      update: (id: number, patch: Partial<{ name: string; muted: boolean; default_priority: 'low' | 'normal' | 'high'; alarm: boolean }>) => call<BotDto>('PATCH', `/bots/${id}`, patch),
+      update: (id: number, patch: Partial<{ name: string; photo: string | null; muted: boolean; default_priority: 'low' | 'normal' | 'high'; alarm: boolean }>) => call<BotDto>('PATCH', `/bots/${id}`, patch),
       regenerate: (id: number) => call<{ token: string }>('POST', `/bots/${id}/token`, {}).then((r) => r.token),
       remove: (id: number) => call<void>('DELETE', `/bots/${id}`),
     },
@@ -64,7 +65,7 @@ export function createApi(opts: ApiOptions = {}) {
       const qs = p.toString();
       return call<Message[]>('GET', `/bots/${botId}/messages${qs ? '?' + qs : ''}`);
     },
-    reply: (botId: number, text: string, replyTo?: number) => call<Message>('POST', `/bots/${botId}/messages`, { text, reply_to_message_id: replyTo }),
+    reply: (botId: number, text: string, replyTo?: number, photo?: string) => call<Message>('POST', `/bots/${botId}/messages`, { text, reply_to_message_id: replyTo, photo }),
     press: (botId: number, messageId: number, data: string) => call<{ callback_query_id: string }>('POST', `/bots/${botId}/callback`, { message_id: messageId, data }),
     read: (botId: number, upTo: number) => call<void>('POST', `/bots/${botId}/read`, { up_to_message_id: upTo }),
     layout: {
@@ -86,6 +87,7 @@ export function createApi(opts: ApiOptions = {}) {
     push: {
       vapid: () => call<{ publicKey: string }>('GET', '/push/vapid').then((r) => r.publicKey),
       subscribe: (sub: WebPushSub | { provider: 'fcm'; token: string }) => call<void>('POST', '/push/subscriptions', 'provider' in sub ? sub : { provider: 'webpush', ...sub }),
+      test: (endpoint: string) => call<{ result: 'ok' | 'gone' | 'error'; error?: string }>('POST', '/push/test', { endpoint }),
       unsubscribe: (endpoint: string) => call<void>('DELETE', '/push/subscriptions', { endpoint }),
     },
   };

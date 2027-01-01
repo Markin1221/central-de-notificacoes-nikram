@@ -14,7 +14,10 @@ export interface PushNotification {
   tag?: string;
 }
 
+/** `error` carries the push service's own reason, e.g. Apple's BadJwtToken. */
+export type PushResult = 'ok' | 'gone' | { error: string };
+
 export interface PushProvider {
   name: 'webpush' | 'fcm';
-  send(sub: PushSubscriptionRow, n: PushNotification): Promise<'ok' | 'gone'>;
+  send(sub: PushSubscriptionRow, n: PushNotification): Promise<PushResult>;
 }

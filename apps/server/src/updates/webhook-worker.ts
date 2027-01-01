@@ -3,10 +3,14 @@ import type { Config } from '../config.ts';
 import type { Db } from '../db/client.ts';
 import { bots, updates } from '../db/schema.ts';
 import { toUpdate } from './queue.ts';
+import { startDueWorker } from '../realtime/due-worker.ts';
+import type { Hub } from '../realtime/hub.ts';
 
 export interface WorkerDeps { db: Db; config: Config; clock: () => Date; fetch: typeof fetch }
 
 export const backoffMs = (attempts: number) => Math.min(2 ** attempts, 3600) * 1000;
+
+const pendingWebhook = (max: number) => and(eq(bots.deliveryMode, 'webhook'), isNull(updates.deliveredAt), lt(updates.attempts, max));
 
 /** One pass: delivers due webhook updates. Exported for tests; the worker calls it on an interval. */
 export async function runWebhookTick(d: WorkerDeps, batch = 50): Promise<number> {
@@ -15,7 +19,7 @@ export async function runWebhookTick(d: WorkerDeps, batch = 50): Promise<number>
   return d.db.transaction(async (tx) => {
     const rows = await tx.select({ u: updates, url: bots.webhookUrl, secret: bots.webhookSecret })
       .from(updates).innerJoin(bots, eq(bots.id, updates.botId))
-      .where(and(eq(bots.deliveryMode, 'webhook'), isNull(updates.deliveredAt), lt(updates.attempts, max), lte(updates.nextAttemptAt, now)))
+      .where(and(pendingWebhook(max), lte(updates.nextAttemptAt, now)))
       .orderBy(asc(updates.id)).limit(batch).for('update', { of: updates, skipLocked: true });
     for (const { u, url, secret } of rows) {
       let error: string | null = null;
@@ -39,15 +43,11 @@ export async function runWebhookTick(d: WorkerDeps, batch = 50): Promise<number>
   });
 }
 
-export function startWebhookWorker(d: WorkerDeps, intervalMs = 1000) {
-  let running = false;
-  const timer = setInterval(async () => {
-    if (running) return;
-    running = true;
-    try { await runWebhookTick(d); } catch (e) { console.error('webhook worker', e); } finally { running = false; }
-  }, intervalMs);
-  return { stop: () => clearInterval(timer) };
-}
+export const nextWebhookDue = async (d: WorkerDeps): Promise<Date | null> =>
+  (await d.db.select({ at: updates.nextAttemptAt }).from(updates).innerJoin(bots, eq(bots.id, updates.botId))
+    .where(pendingWebhook(d.config.WEBHOOK_MAX_ATTEMPTS)).orderBy(asc(updates.nextAttemptAt)).limit(1))[0]?.at ?? null;
+
+export const startWebhookWorker = (d: WorkerDeps & { hub: Hub }) => startDueWorker(d.hub, 'webhook worker', () => runWebhookTick(d), () => nextWebhookDue(d));
 
 export const pendingCount = async (db: Db, botId: number) =>
   (await db.select({ n: sql<number>`count(*)::int` }).from(updates).where(eq(updates.botId, botId)))[0].n;

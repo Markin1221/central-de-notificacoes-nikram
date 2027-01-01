@@ -14,10 +14,11 @@ export function createWebPushProvider(keys: VapidKeys, subject: string): PushPro
         );
         return 'ok';
       } catch (e) {
-        const code = (e as { statusCode?: number }).statusCode;
+        const { statusCode: code, body } = e as { statusCode?: number; body?: string };
         if (code === 404 || code === 410) return 'gone';
-        console.error('webpush', code, (e as Error).message);
-        return 'ok';
+        const error = `${code ?? ''} ${body || (e as Error).message}`.trim();
+        console.error('webpush', new URL(sub.endpoint).host, error);
+        return { error };
       }
     },
   };

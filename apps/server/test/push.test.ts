@@ -62,4 +62,19 @@ describe('push', () => {
     const r = await api(t.app, 'GET', '/api/v1/push/vapid');
     expect(r.json.publicKey).toBe(k1.publicKey);
   });
+
+  it('teste diz o que o serviço de push respondeu', async () => {
+    const { a } = await setup();
+    const test = (endpoint = 'https://push.example/abc') => api(t.app, 'POST', '/api/v1/push/test', { endpoint }, a);
+    expect((await test()).json).toEqual({ result: 'ok' });
+    expect(t.fakePush.sent).toHaveLength(1);
+    expect((await test('https://push.example/outro')).json).toEqual({ result: 'gone' });
+    t.fakePush.reply = { error: '403 {"reason":"BadJwtToken"}' };
+    expect((await test()).json).toEqual({ result: 'error', error: '403 {"reason":"BadJwtToken"}' });
+    expect(await t.db.select().from(pushSubscriptions)).toHaveLength(1);
+    t.fakePush.reply = 'gone';
+    expect((await test()).json).toEqual({ result: 'gone' });
+    expect(await t.db.select().from(pushSubscriptions)).toHaveLength(0);
+    expect((await api(t.app, 'POST', '/api/v1/push/test', { endpoint: 'x' })).status).toBe(401);
+  });
 });

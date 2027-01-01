@@ -5,6 +5,7 @@ import { useApi } from '../core/context.tsx';
 import { keys, useBots } from '../core/queries.ts';
 import { Screen } from '../ui/Screen.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
+import { PhotoRow } from '../ui/PhotoRow.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Field } from '../ui/Field.tsx';
 import { IconAlarm, IconBell, IconChevron, IconCopy, IconKey, IconTrash } from '../ui/icons.tsx';
@@ -49,11 +50,12 @@ function BotRow({ b, onToken }: { b: BotDto; onToken: (name: string, t: string) 
   return (
     <details className="bot-card">
       <summary className="row" style={{ '--inset': '74px' } as CSSProperties}>
-        <Avatar name={b.name} />
+        <Avatar name={b.name} src={b.avatar} />
         <span className="grow"><strong className="ell">{b.name}</strong><span className="hint">{state}</span></span>
         <span className="chev" style={{ display: 'flex', color: 'var(--text-2)' }}><IconChevron /></span>
       </summary>
       <div className="body">
+        <PhotoRow has={!!b.avatar} of={b.name} onChange={async (photo) => { await api.bots.update(b.id, { photo }); await refresh(); }} />
         <button type="button" className="row" aria-label={`${b.muted ? 'Ativar som de' : 'Silenciar'} ${b.name}`} aria-pressed={!b.muted} onClick={mute}>
           <IconBell /><span className="grow"><strong>Notificar no aparelho</strong></span><span className="switch" />
         </button>

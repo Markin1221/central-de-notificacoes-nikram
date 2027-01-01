@@ -1,14 +1,16 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import type { Message } from '@central/shared';
+import { messagePreview, type Message } from '@central/shared';
 import { useApi } from '../core/context.tsx';
 import { chronological, keys, upsertMessage, useBots, useMessages } from '../core/queries.ts';
 import { allowsReply, getRenderer } from '../plugins/registry.ts';
 import { Avatar, botIdentity } from '../ui/Avatar.tsx';
 import { InlineButtons } from '../ui/InlineButtons.tsx';
+import { MessagePhoto } from '../ui/MessagePhoto.tsx';
+import { shrinkPhoto } from '../core/photo.ts';
 import { ShapeBubble } from '../ui/ShapeBubble.tsx';
-import { IconBack, IconSend } from '../ui/icons.tsx';
+import { IconBack, IconPhoto, IconSend } from '../ui/icons.tsx';
 import { clock } from '../ui/time.ts';
 import { useWide } from '../ui/useWide.ts';
 import { ConversationsPane } from './Conversations.tsx';
@@ -45,6 +47,7 @@ interface ItemProps {
   m: Message;
   botId: number;
   botName: string;
+  botAvatar?: string | null;
   quoted?: Message;
   first: boolean;
   last: boolean;
@@ -55,24 +58,24 @@ interface ItemProps {
   onPriority?: (m: Message, p: Message['priority']) => void;
 }
 
-function MessageItem({ m, botId, botName, quoted, first, last, enter, selected, onSelect, onReply, onPriority }: ItemProps) {
+function MessageItem({ m, botId, botName, botAvatar, quoted, first, last, enter, selected, onSelect, onReply, onPriority }: ItemProps) {
   const mine = !m.from.is_bot;
   const R = getRenderer(m.type);
   const high = m.priority === 'high';
   const note = m.type === 'notification' || high;
   const [copied, setCopied] = useState(false);
   const copy = async () => { try { await navigator.clipboard.writeText(m.text); setCopied(true); } catch { /* clipboard blocked */ } };
-  const shape = (m.type === 'conversation' || m.type === 'notification') && typeof document !== 'undefined' && document.documentElement.dataset.bubble === 'shape';
-  const cls = ['bubble', first && 'tail', last && 'end', note && 'note', high && 'high', m.priority === 'low' && 'low'].filter(Boolean).join(' ');
+  const shape = !m.photo && (m.type === 'conversation' || m.type === 'notification') && typeof document !== 'undefined' && document.documentElement.dataset.bubble === 'shape';
+  const cls = ['bubble', m.photo && 'has-photo', first && 'tail', last && 'end', note && 'note', high && 'high', m.priority === 'low' && 'low'].filter(Boolean).join(' ');
   return (
     <div data-msg={m.message_id} className={`msg-row ${mine ? 'mine' : 'bot'}${enter ? ' msg-enter' : ''}${selected ? ' selected' : ''}`} style={{ marginTop: first ? 14 : 2 }}>
-      {!mine && <div className="msg-av">{first && <Avatar name={botName} size={34} />}</div>}
+      {!mine && <div className="msg-av">{first && <Avatar name={botName} src={botAvatar} size={34} />}</div>}
       <div className="msg-col">
         <div className="msg-stack">
           {shape && quoted && (
             <>
               <span className="reply-label"><IcReply />{mine ? `Você respondeu ${quoted.from.is_bot ? botName : 'a si mesmo'}` : `${botName} respondeu ${quoted.from.is_bot ? '' : 'você'}`.trim()}</span>
-              <button type="button" className="reply-ghost" onClick={() => jumpTo(quoted.message_id)} aria-label={`Ir para a mensagem citada de ${quoted.from.is_bot ? botName : 'você'}`}>{quoted.text}</button>
+              <button type="button" className="reply-ghost" onClick={() => jumpTo(quoted.message_id)} aria-label={`Ir para a mensagem citada de ${quoted.from.is_bot ? botName : 'você'}`}>{messagePreview(quoted)}</button>
             </>
           )}
           {shape ? (
@@ -83,10 +86,11 @@ function MessageItem({ m, botId, botName, quoted, first, last, enter, selected, 
             {high && <span className="tag">Alta prioridade</span>}
             {quoted && (
               <button type="button" className="quote" onClick={(e) => { e.stopPropagation(); jumpTo(quoted.message_id); }} aria-label={`Ir para a mensagem citada de ${quoted.from.is_bot ? botName : 'você'}`}>
-                <IcReply /><b>{quoted.from.is_bot ? botName : 'Você'}</b><span>{quoted.text}</span>
+                <IcReply /><b>{quoted.from.is_bot ? botName : 'Você'}</b><span>{messagePreview(quoted)}</span>
               </button>
             )}
-            <R message={m} botId={botId} />
+            {m.photo && <MessagePhoto photo={m.photo} alt={m.text} />}
+            {m.text && <R message={m} botId={botId} />}
             <span className="meta">{m.edit_date ? 'editada ' : ''}{clock(m.date)}{mine && <Ticks />}</span>
           </div>}
           {!mine && <InlineButtons message={m} botId={botId} attached />}
@@ -95,7 +99,7 @@ function MessageItem({ m, botId, botName, quoted, first, last, enter, selected, 
         {selected && (
           <div className="msg-actions">
             {!mine && allowsReply(m) && <button type="button" onClick={() => onReply(m)}><IcReply />Responder</button>}
-            <button type="button" onClick={copy}><IcCopy />{copied ? 'Copiado' : 'Copiar'}</button>
+            {m.text && <button type="button" onClick={copy}><IcCopy />{copied ? 'Copiado' : 'Copiar'}</button>}
           </div>
         )}
         {selected && !mine && onPriority && (
@@ -119,6 +123,7 @@ export function Chat() {
   const list = chronological(q.data);
   const byId = new Map(list.map((m) => [m.message_id, m]));
   const [text, setText] = useState('');
+  const [photo, setPhoto] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<Message | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -169,16 +174,24 @@ export function Chat() {
     inputRef.current?.focus();
   }
 
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    try { setPhoto(await shrinkPhoto(file, 1600)); inputRef.current?.focus(); }
+    catch { setError('Não deu pra abrir essa foto. Tente outra.'); }
+  }
+
   async function send(e: FormEvent) {
     e.preventDefault();
     const t = text.trim();
-    if (!t) return;
+    if ((!t && !photo) || sending) return;
     setSending(true);
     setError(null);
     try {
-      const m = await api.reply(botId, t, replyTo?.message_id);
+      const m = await api.reply(botId, t, replyTo?.message_id, ...(photo ? [photo] : []));
       upsertMessage(qc, botId, m);
       setText('');
+      setPhoto(null);
       if (inputRef.current) inputRef.current.style.height = 'auto';
       setReplyTo(null);
     } catch { setError('A mensagem não foi enviada. Confira a conexão e tente de novo.'); }
@@ -196,7 +209,7 @@ export function Chat() {
         <header className="chat-head">
           {!wide && <Link to="/conversas" aria-label="Voltar" className="icon-btn" style={{ width: 'var(--touch)', height: 'var(--touch)', color: 'var(--text)' }}><IconBack /></Link>}
           {wide && <span style={{ width: 6 }} />}
-          <Avatar name={name} size={42} />
+          <Avatar name={name} src={bot?.avatar} size={42} />
           <div style={{ minWidth: 0, flex: 1 }}>
             <h1>{name}</h1>
             <span className="sub">{bot ? STATUS[bot.delivery_mode] : 'bot'}{bot?.muted ? ', silenciado' : ''}</span>
@@ -210,7 +223,7 @@ export function Chat() {
               {q.isLoading && <p className="muted" style={{ textAlign: 'center' }}>Carregando…</p>}
               {!q.isLoading && list.length === 0 && (
                 <div className="chat-empty">
-                  <Avatar name={name} size={64} />
+                  <Avatar name={name} src={bot?.avatar} size={64} />
                   <strong style={{ fontSize: 17 }}>Nenhuma mensagem ainda</strong>
                   <span className="muted" style={{ fontSize: 14 }}>Quando {name} enviar uma notificação, ela aparece aqui.</span>
                 </div>
@@ -227,6 +240,7 @@ export function Chat() {
                       m={m}
                       botId={botId}
                       botName={name}
+                      botAvatar={bot?.avatar}
                       quoted={m.reply_to_message_id ? byId.get(m.reply_to_message_id) : undefined}
                       first={!sameGroup(prev, m)}
                       last={!sameGroup(m, next)}
@@ -248,19 +262,29 @@ export function Chat() {
           <div className="composer-inner">
             {replyTo && (
               <div className="reply-card">
-                <span className="quote"><IcReply /><b>Respondendo a {replyTo.from.is_bot ? name : 'você'}</b><span>{replyTo.text}</span></span>
+                <span className="quote"><IcReply /><b>Respondendo a {replyTo.from.is_bot ? name : 'você'}</b><span>{messagePreview(replyTo)}</span></span>
                 <button type="button" className="icon-btn" aria-label="Cancelar resposta" onClick={() => setReplyTo(null)}><IcClose /></button>
+              </div>
+            )}
+            {photo && (
+              <div className="photo-draft">
+                <img src={photo} alt="Foto que vai ser enviada" />
+                <button type="button" className="icon-btn" aria-label="Tirar foto da mensagem" onClick={() => setPhoto(null)}><IcClose /></button>
               </div>
             )}
             {error && <span role="alert" style={{ color: 'var(--danger)', fontSize: 13, padding: '0 6px' }}>{error}</span>}
             <div className="composer">
+              <label className="icon-btn photo-pick" style={{ width: 44, height: 48 }}>
+                <IconPhoto />
+                <input type="file" accept="image/*" className="sr-only" aria-label="Escolher foto" disabled={sending} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; void pick(f); }} />
+              </label>
               <div className="composer-field">
                 <label htmlFor="msg" className="sr-only">Mensagem</label>
                 <textarea id="msg" ref={inputRef} rows={1} value={text} placeholder={`Mensagem para ${name}`} autoComplete="off" enterKeyHint="send"
                   onChange={(e) => { setText(e.target.value); const el = e.target; el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 140) + 'px'; }}
                   onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
               </div>
-              <button type="submit" className="send-btn" aria-label="Enviar" disabled={sending || !text.trim()}><IconSend /></button>
+              <button type="submit" className="send-btn" aria-label="Enviar" disabled={sending || (!text.trim() && !photo)}><IconSend /></button>
             </div>
           </div>
         </form>

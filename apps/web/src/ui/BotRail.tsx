@@ -21,7 +21,7 @@ export function BotRail({ withMainNav }: { withMainNav: boolean }) {
       <nav aria-label="Seus bots" style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center' }}>
         {data?.map((c) => (
           <NavLink key={c.bot.id} to={`/c/${c.bot.id}`} title={c.bot.name} aria-label={c.bot.name} style={({ isActive }) => ({ ...cell, borderRadius: 16, outline: isActive ? '2px solid var(--accent)' : 'none', outlineOffset: 2, textDecoration: 'none' })}>
-            <Avatar name={c.bot.name} size={48} />
+            <Avatar name={c.bot.name} src={c.bot.avatar} size={48} />
             {c.unread > 0 && <span aria-label={`${c.unread} não lidas`} style={{ position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, background: 'var(--danger)', color: '#fff', fontSize: 11, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px', border: '2px solid var(--bg)' }}>{c.unread}</span>}
           </NavLink>
         ))}

@@ -16,6 +16,7 @@ export function fakeApi(over: Omit<Partial<Api>, 'me'> & { me?: UserDto | null }
   const api: any = {
     login: vi.fn(), register: vi.fn(), logout: vi.fn(async () => {}),
     me: vi.fn(async () => { if (!me) throw new ApiError(401, 'Unauthorized'); return me; }),
+    setPhoto: vi.fn(async (photo: string | null) => ({ ...user, avatar: photo && '/api/v1/images/eu' })),
     features: vi.fn(async () => ({ mail: false, registration: 'open' })), forgot: vi.fn(), reset: vi.fn(), verify: vi.fn(async () => {}),
     bots: { list: vi.fn(async () => []), create: vi.fn(), update: vi.fn(), regenerate: vi.fn(), remove: vi.fn() },
     data: { get: vi.fn(async () => ({ data: null, updated_at: null })), put: vi.fn(async () => {}) },
@@ -36,7 +37,7 @@ export function fakeApi(over: Omit<Partial<Api>, 'me'> & { me?: UserDto | null }
       revokeInvite: vi.fn(async () => {}),
       config: vi.fn(async () => ({ registration: 'invite', public_url: 'https://x', max_text_length: 4096, max_payload_bytes: 16384, bot_rate_per_min: 0, user_rate_per_min: 0, max_bots_per_user: 0, max_msgs_per_day: 0, retention_days: 0, webhook_max_attempts: 8, monetization: 'off', mail: false, fcm: false })),
     },
-    push: { vapid: vi.fn(async () => 'BKEY'), subscribe: vi.fn(async () => {}), unsubscribe: vi.fn(async () => {}) },
+    push: { vapid: vi.fn(async () => 'BKEY'), subscribe: vi.fn(async () => {}), unsubscribe: vi.fn(async () => {}), test: vi.fn(async () => ({ result: 'ok' as const })) },
   };
   for (const [k, v] of Object.entries(over)) if (k !== 'me') api[k] = typeof v === 'object' && !vi.isMockFunction(v) ? { ...api[k], ...v } : v;
   return api as Api;

@@ -7,6 +7,12 @@ export class Hub {
   private bots = new Map<number, Set<Fn<Update>>>();
   private waiters = new Map<number, Set<() => void>>();
 
+  private work = new Set<() => void>();
+
+  /** Background workers sleep until something is due; this tells them to look again. */
+  onWork(fn: () => void) { this.work.add(fn); return () => { this.work.delete(fn); }; }
+  wakeWorkers() { this.work.forEach((f) => f()); }
+
   private add<T>(m: Map<number, Set<T>>, id: number, fn: T) {
     let s = m.get(id);
     if (!s) m.set(id, (s = new Set()));

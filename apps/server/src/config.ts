@@ -13,6 +13,9 @@ const ConfigSchema = z.object({
   ADMIN_EMAILS: z.string().default(''),
   MAX_TEXT_LENGTH: int(4096),
   MAX_PAYLOAD_BYTES: int(16384),
+  MAX_PHOTO_BYTES: int(3_000_000),
+  /** Per account; above it the oldest message photos are deleted. */
+  PHOTO_STORAGE_BYTES: int(200_000_000),
   BOT_RATE_PER_MIN: int(0),
   USER_RATE_PER_MIN: int(0),
   MAX_BOTS_PER_USER: int(0),

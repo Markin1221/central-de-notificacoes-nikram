@@ -8,7 +8,8 @@ import { messages } from '../db/schema.ts';
 import { ApiError, readJson, validate } from '../http.ts';
 import { requireUser, type AuthEnv } from '../auth/middleware.ts';
 import { ownedBot } from '../bots/routes.ts';
-import { changePriority, findLiveMessage, toApiMessage } from './service.ts';
+import { readPicture } from '../images/images.ts';
+import { changePriority, findLiveMessage, insertMessage, toApiMessage } from './service.ts';
 import { enqueue } from '../updates/queue.ts';
 
 export const messageRoutes = new Hono<AuthEnv>();
@@ -30,7 +31,7 @@ messageRoutes.get('/conversations', async (c) => {
   const list = (rows as any[]).map((r) => {
     const last = r.last && {
       id: r.last.id, botId: r.last.bot_id, direction: r.last.direction, type: r.last.type, text: r.last.text, parseMode: r.last.parse_mode,
-      payload: r.last.payload, priority: r.last.priority, replyMarkup: r.last.reply_markup, replyToId: r.last.reply_to_id,
+      payload: r.last.payload, photo: r.last.photo, priority: r.last.priority, replyMarkup: r.last.reply_markup, replyToId: r.last.reply_to_id,
       editedAt: r.last.edited_at ? new Date(r.last.edited_at) : null, deletedAt: null, readAt: null, createdAt: new Date(r.last.created_at),
     };
     return {
@@ -55,7 +56,8 @@ messageRoutes.get('/bots/:id/messages', async (c) => {
   return c.json(rows.map((r) => toApiMessage(r, bot, user.name)));
 });
 
-const Reply = z.object({ text: z.string().min(1, 'message text is empty').max(4096), reply_to_message_id: z.number().int().optional() });
+const Reply = z.object({ text: z.string().max(4096).default(''), photo: z.string().optional(), reply_to_message_id: z.number().int().optional() })
+  .refine((b) => b.text || b.photo, 'message text is empty');
 
 messageRoutes.post('/bots/:id/messages', async (c) => {
   const deps = c.get('deps');
@@ -67,7 +69,8 @@ messageRoutes.post('/bots/:id/messages', async (c) => {
     if (!target) throw new ApiError(400, 'Message to reply not found');
     if (target.type === 'notification') throw new ApiError(400, 'Notifications do not accept replies');
   }
-  const [row] = await deps.db.insert(messages).values({ botId: bot.id, direction: 'user_to_bot', text: body.text, replyToId: body.reply_to_message_id, createdAt: deps.clock() }).returning();
+  const pic = body.photo ? await readPicture(body.photo, deps.config) : undefined;
+  const row = await insertMessage(deps, user.id, { botId: bot.id, direction: 'user_to_bot', text: body.text, replyToId: body.reply_to_message_id, createdAt: deps.clock() }, pic);
   const msg = toApiMessage(row, bot, user.name);
   await enqueue(deps, bot.id, 'message', { message: msg });
   deps.hub.toUser(user.id, { kind: 'message.new', botId: bot.id, message: msg });

@@ -218,6 +218,29 @@ Envia uma mensagem para o dono do bot. Retorna o [`Message`](#message) criado.
 | `payload` | qualquer JSON | não | Dados extras |
 | `chat_id` | number \| string | não | Aceito por compatibilidade com o Telegram e ignorado (a conversa é sempre com o dono) |
 
+### sendPhoto
+
+Envia uma foto, com legenda opcional. Aceita JPEG, PNG, WebP e GIF. Retorna o [`Message`](#message) criado.
+
+| Parâmetro | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `photo` | arquivo ou base64 | sim | Arquivo em `multipart/form-data`, ou texto base64 no JSON. Link (URL) não é aceito. |
+| `caption` | string | não | Legenda |
+
+Os outros parâmetros (`type`, `priority`, `parse_mode`, `reply_markup`, `reply_to_message_id`, `disable_notification`, `payload`) são os mesmos do `sendMessage`.
+
+```bash
+curl "https://SEU-SERVIDOR/botTOKEN/sendPhoto" -F "photo=@grafico.png" -F "caption=Vendas de hoje"
+```
+
+### getPhoto
+
+Baixa uma foto da conversa, como a que o usuário mandou. Parâmetro: `photo_id` (o `photo.id` da mensagem). Responde com a imagem, não com JSON.
+
+```bash
+curl -o foto.jpg "https://SEU-SERVIDOR/botTOKEN/getPhoto?photo_id=ID"
+```
+
 ### editMessageText
 
 Troca o texto (e opcionalmente os botões) de uma mensagem do bot. O app marca como "editada".
@@ -290,6 +313,7 @@ Desliga o webhook e volta ao modo polling. Os updates pendentes continuam na fil
   "message_id": 42,
   "date": 1764700000,
   "text": "✅ Deploy concluído",
+  "photo": null,
   "parse_mode": null,
   "type": "notification",
   "payload": null,
@@ -302,6 +326,8 @@ Desliga o webhook e volta ao modo polling. Os updates pendentes continuam na fil
 ```
 
 `date` e `edit_date` são Unix timestamp em segundos. Em mensagens do usuário, `from.is_bot` é `false`.
+
+Quando há foto, `photo` é `{ "id", "mime", "size", "width", "height" }` e `text` é a legenda, que pode vir vazia. Baixe a imagem com [`getPhoto`](#getphoto).
 
 ### Update
 
@@ -337,7 +363,9 @@ Cada instância define os seus (o admin vê em **Ajustes › Administração ›
 |---|---|---|
 | `MAX_TEXT_LENGTH` | 4096 | Caracteres por mensagem |
 | `MAX_PAYLOAD_BYTES` | 16384 | Tamanho do `payload` (JSON) de cada mensagem |
-| `BOT_RATE_PER_MIN` | 0 | `sendMessage` + `editMessageText` por minuto, por bot |
+| `MAX_PHOTO_BYTES` | 3000000 | Tamanho de cada foto (3 MB) |
+| `PHOTO_STORAGE_BYTES` | 200000000 | Total de fotos por conta (200 MB). Passou disso, as mais antigas são apagadas; a mensagem fica. |
+| `BOT_RATE_PER_MIN` | 0 | `sendMessage` + `sendPhoto` + `editMessageText` por minuto, por bot |
 | `MAX_MSGS_PER_DAY` | 0 | Mensagens por dia, somando os bots da conta |
 | `MAX_BOTS_PER_USER` | 0 | Bots por conta |
 | `WEBHOOK_MAX_ATTEMPTS` | 8 | Tentativas de entrega do webhook |

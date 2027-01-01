@@ -4,7 +4,7 @@ import { createApp } from '../src/app.ts';
 import { loadConfig, type Config } from '../src/config.ts';
 import { connectDb, type Db } from '../src/db/client.ts';
 import { Hub } from '../src/realtime/hub.ts';
-import type { PushNotification, PushProvider, PushSubscriptionRow } from '../src/push/provider.ts';
+import type { PushNotification, PushProvider, PushResult, PushSubscriptionRow } from '../src/push/provider.ts';
 
 const BASE_URL = process.env.TEST_DATABASE_URL ?? 'postgres://postgres@127.0.0.1:5432/postgres';
 
@@ -23,7 +23,7 @@ export async function startDb(): Promise<{ url: string; stop: () => Promise<void
 export class FakePush implements PushProvider {
   name = 'webpush' as const;
   sent: { sub: PushSubscriptionRow; n: PushNotification }[] = [];
-  reply: 'ok' | 'gone' = 'ok';
+  reply: PushResult = 'ok';
   async send(sub: PushSubscriptionRow, n: PushNotification) { this.sent.push({ sub, n }); return this.reply; }
 }
 

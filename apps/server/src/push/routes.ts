@@ -28,6 +28,18 @@ pushRoutes.post('/push/subscriptions', requireUser, async (c) => {
   return c.body(null, 201);
 });
 
+/** Sends a test to one device and says what the push service answered. */
+pushRoutes.post('/push/test', requireUser, async (c) => {
+  const { db, push } = c.get('deps');
+  const { endpoint } = validate(z.object({ endpoint: z.string().min(1) }), await readJson(c));
+  const [sub] = await db.select().from(pushSubscriptions).where(and(eq(pushSubscriptions.userId, c.get('user').id), eq(pushSubscriptions.endpoint, endpoint)));
+  const provider = sub && push.find((p) => p.name === sub.provider);
+  if (!provider) return c.json({ result: 'gone' });
+  const r = await provider.send(sub, { title: 'Central', body: 'As notificações estão funcionando neste aparelho.', urgency: 'high', silent: false, tag: `test-${Date.now()}`, data: { botId: 0, messageId: 0 } });
+  if (r === 'gone') await db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, sub.id));
+  return c.json(typeof r === 'string' ? { result: r } : { result: 'error', error: r.error });
+});
+
 pushRoutes.delete('/push/subscriptions', requireUser, async (c) => {
   const { endpoint } = validate(z.object({ endpoint: z.string().min(1) }), await readJson(c));
   await c.get('deps').db.delete(pushSubscriptions).where(and(eq(pushSubscriptions.userId, c.get('user').id), eq(pushSubscriptions.endpoint, endpoint)));

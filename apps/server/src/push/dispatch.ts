@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { Message } from '@central/shared';
+import { messagePreview, type Message } from '@central/shared';
 import type { Deps } from '../app.ts';
 import type { Bot } from '../bots/tokens.ts';
 import { pushSubscriptions } from '../db/schema.ts';
@@ -13,7 +13,7 @@ export async function onBotMessage(deps: Pick<Deps, 'db' | 'push'>, bot: Bot, me
   const alarm = !!opts.alarm;
   const n: PushNotification = {
     title: alarm ? `🚨 URGENTE · ${bot.name}` : bot.name,
-    body: truncate(message.text, 140),
+    body: truncate(messagePreview(message), 140),
     urgency: message.priority === 'high' ? 'high' : 'normal',
     data: { botId: bot.id, messageId: message.message_id },
     silent: false,
@@ -29,7 +29,7 @@ export async function sendToOwner(deps: Pick<Deps, 'db' | 'push'>, userId: numbe
   await Promise.all(subs.map(async (sub) => {
     const provider = deps.push.find((p) => p.name === sub.provider);
     if (!provider) return;
-    const r = await provider.send(sub, n).catch(() => 'ok' as const);
+    const r = await provider.send(sub, n).catch((e) => { console.error('push', (e as Error).message); });
     if (r === 'gone') await deps.db.delete(pushSubscriptions).where(eq(pushSubscriptions.id, sub.id));
   }));
 }

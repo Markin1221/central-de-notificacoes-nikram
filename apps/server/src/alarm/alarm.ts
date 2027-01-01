@@ -1,9 +1,11 @@
 import { and, asc, eq, isNotNull, isNull, lte } from 'drizzle-orm';
+import { messagePreview } from '@central/shared';
 import type { Deps } from '../app.ts';
 import type { Bot } from '../bots/tokens.ts';
 import { bots, messages, users } from '../db/schema.ts';
 import { sendToOwner } from '../push/dispatch.ts';
 import { toApiMessage } from '../messages/service.ts';
+import { startDueWorker } from '../realtime/due-worker.ts';
 
 /**
  * Repeat schedule after the first push: every 15 s for 3 min, every minute until ~30 min,
@@ -30,7 +32,7 @@ export async function runAlarms(deps: AlarmDeps) {
   const now = clock();
   const due = await db.select({ m: messages, b: bots, email: users.email })
     .from(messages).innerJoin(bots, eq(bots.id, messages.botId)).innerJoin(users, eq(users.id, bots.ownerId))
-    .where(and(isNotNull(messages.alarmNextAt), lte(messages.alarmNextAt, now), isNull(messages.readAt), isNull(messages.deletedAt)))
+    .where(and(ringing(), lte(messages.alarmNextAt, now)))
     .orderBy(asc(messages.alarmNextAt)).limit(100);
   for (const { m, b, email } of due) {
     const count = m.alarmCount + 1;
@@ -40,17 +42,17 @@ export async function runAlarms(deps: AlarmDeps) {
       .set({ alarmCount: count, alarmNextAt: delay === null || b.muted || !b.alarm ? null : new Date(now.getTime() + delay) })
       .where(and(eq(messages.id, m.id), eq(messages.alarmCount, m.alarmCount))).returning({ id: messages.id });
     if (!claimed.length || b.muted || !b.alarm) continue;
-    const msg = toApiMessage(m, b);
+    const text = messagePreview(toApiMessage(m, b));
     // Android already rings continuously from the first push, so repeats go to web push (iPhone, browsers).
     await sendToOwner(deps, b.ownerId, {
       title: `🚨 URGENTE · ${b.name}`,
-      body: `${msg.text.slice(0, 120)}${msg.text.length > 120 ? '…' : ''} — toque para parar`,
+      body: `${text.slice(0, 120)}${text.length > 120 ? '…' : ''} — toque para parar`,
       urgency: 'high', silent: false, alarm: true, tag: `alarm-${m.id}-${count}`,
       data: { botId: b.id, messageId: m.id },
     }, 'webpush');
     if (count === EMAIL_AT && deps.mailer) {
       await deps.mailer.send(email, `🚨 Urgente sem resposta: ${b.name}`,
-        `O bot "${b.name}" mandou um alerta urgente há 3 minutos e ninguém abriu ainda:\n\n${msg.text}\n\nAbra a conversa para parar o alarme: ${deps.config.PUBLIC_URL}/c/${b.id}\n`).catch((e) => console.error('alarm mail', (e as Error).message));
+        `O bot "${b.name}" mandou um alerta urgente há 3 minutos e ninguém abriu ainda:\n\n${text}\n\nAbra a conversa para parar o alarme: ${deps.config.PUBLIC_URL}/c/${b.id}\n`).catch((e) => console.error('alarm mail', (e as Error).message));
     }
   }
 }
@@ -58,18 +60,14 @@ export async function runAlarms(deps: AlarmDeps) {
 /** Alarms still ringing for a user (shown full-screen when the app opens). */
 export async function activeAlarms(db: Deps['db'], userId: number) {
   const rows = await db.select({ m: messages, b: bots }).from(messages).innerJoin(bots, eq(bots.id, messages.botId))
-    .where(and(eq(bots.ownerId, userId), isNotNull(messages.alarmNextAt), isNull(messages.readAt), isNull(messages.deletedAt)))
+    .where(and(eq(bots.ownerId, userId), ringing()))
     .orderBy(asc(messages.id)).limit(20);
   return rows.map(({ m, b }) => ({ bot: { id: b.id, name: b.name, avatar: b.avatar }, message: toApiMessage(m, b) }));
 }
 
-export function startAlarmWorker(deps: AlarmDeps, everyMs = 5_000) {
-  let busy = false;
-  const t = setInterval(() => {
-    if (busy) return;
-    busy = true;
-    runAlarms(deps).catch((e) => console.error('alarms', (e as Error).message)).finally(() => { busy = false; });
-  }, everyMs);
-  t.unref?.();
-  return () => clearInterval(t);
-}
+const ringing = () => and(isNotNull(messages.alarmNextAt), isNull(messages.readAt), isNull(messages.deletedAt));
+
+export const nextAlarmDue = async ({ db }: Pick<Deps, 'db'>): Promise<Date | null> =>
+  (await db.select({ at: messages.alarmNextAt }).from(messages).where(ringing()).orderBy(asc(messages.alarmNextAt)).limit(1))[0]?.at ?? null;
+
+export const startAlarmWorker = (deps: AlarmDeps & Pick<Deps, 'hub'>) => startDueWorker(deps.hub, 'alarms', () => runAlarms(deps), () => nextAlarmDue(deps));

@@ -39,6 +39,7 @@ export const setWebhook: BotMethod = async ({ deps, bot, params }) => {
   if (u.protocol !== 'https:' && (strict || u.protocol !== 'http:')) throw new ApiError(400, 'Bad Request: bad webhook: HTTPS url must be provided for webhook');
   if (strict && PRIVATE_HOST.test(u.hostname)) throw new ApiError(400, 'Bad Request: bad webhook: IP address is not allowed');
   await deps.db.update(bots).set({ webhookUrl: u.toString(), webhookSecret: p.secret_token ?? null, deliveryMode: 'webhook', lastErrorMessage: null, lastErrorAt: null }).where(eq(bots.id, bot.id));
+  deps.hub.wakeWorkers(); // updates queued while polling are now due
   return true;
 };
 

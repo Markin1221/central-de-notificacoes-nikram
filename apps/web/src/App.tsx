@@ -3,6 +3,8 @@ import { Admin } from './screens/Admin.tsx';
 import { useEffect, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { isNative, listenNotificationTaps } from './core/native.ts';
+import { resyncPush } from './core/push.ts';
+import { useApi } from './core/context.tsx';
 import { useSession } from './core/session.ts';
 import { useLayout } from './theme/store.ts';
 import { Login } from './screens/Login.tsx';
@@ -45,10 +47,18 @@ function NativeTaps() {
   return null;
 }
 
+function PushResync() {
+  const api = useApi();
+  const signedIn = useSession((s) => s.status === 'in');
+  useEffect(() => { if (signedIn) void resyncPush(api).catch((e) => console.warn('push', e)); }, [api, signedIn]);
+  return null;
+}
+
 export function App() {
   return (
     <>
     <NativeTaps />
+    <PushResync />
     <RememberPlace />
     <Routes>
       <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />

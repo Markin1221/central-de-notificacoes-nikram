@@ -32,7 +32,7 @@ export function createFcmProvider(send: (m: FcmMessage) => Promise<void>): PushP
         const code = (e as { code?: string; errorInfo?: { code?: string } }).code ?? (e as { errorInfo?: { code?: string } }).errorInfo?.code;
         if (code && GONE.has(code)) return 'gone';
         console.error('fcm', code, (e as Error).message);
-        return 'ok';
+        return { error: code ?? (e as Error).message };
       }
     },
   };

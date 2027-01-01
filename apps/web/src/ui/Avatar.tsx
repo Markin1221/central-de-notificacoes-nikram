@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type React from 'react';
 
 /**
@@ -33,12 +34,13 @@ export function botIdentity(name: string): { color: string; glyph?: React.ReactN
   return { color: COLORS[h % COLORS.length] };
 }
 
-/** `person` skips the glyph: people keep their initials. */
-export function Avatar({ name, size = 44, person = false }: { name: string; size?: number; person?: boolean }) {
+/** `src` is the picture, when there is one; if it fails to load, the glyph shows. `person` skips the glyph: people keep their initials. */
+export function Avatar({ name, src, size = 44, person = false }: { name: string; src?: string | null; size?: number; person?: boolean }) {
+  const [broken, setBroken] = useState<string | null>(null);
   const { color, glyph } = botIdentity(name);
   return (
     <div aria-hidden="true" className="avatar" style={{ width: size, height: size, borderRadius: person ? '50%' : size * 0.32, background: color, fontSize: size * 0.36 }}>
-      {glyph && !person ? <svg {...G} width={size * 0.54} height={size * 0.54}>{glyph}</svg> : initials(name)}
+      {src?.startsWith('/api/v1/images/') && broken !== src ? <img src={src} alt="" onError={() => setBroken(src)} /> : glyph && !person ? <svg {...G} width={size * 0.54} height={size * 0.54}>{glyph}</svg> : initials(name)}
     </div>
   );
 }

@@ -2,9 +2,11 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useApi } from '../core/context.tsx';
 import { useSession } from '../core/session.ts';
-import { disablePush, enablePush, isPushEnabled, pushSupport, type PushSupport } from '../core/push.ts';
+import { disablePush, enablePush, isPushEnabled, pushSupport, testPush, type PushSupport } from '../core/push.ts';
+import { isNative } from '../core/native.ts';
 import { Screen } from '../ui/Screen.tsx';
 import { Avatar } from '../ui/Avatar.tsx';
+import { PhotoRow } from '../ui/PhotoRow.tsx';
 import { Button } from '../ui/Button.tsx';
 import { IconBook, IconChevron, IconLogout, IconPalette, IconShield } from '../ui/icons.tsx';
 
@@ -36,17 +38,21 @@ export function Settings() {
   const api = useApi();
   const nav = useNavigate();
   const user = useSession((s) => s.user);
+  const setUser = useSession((s) => s.setUser);
   const signOut = useSession((s) => s.signOut);
   const [support] = useState<PushSupport>(() => pushSupport());
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [tested, setTested] = useState(false);
 
   useEffect(() => { void isPushEnabled().then(setEnabled).catch(() => {}); }, []);
 
   async function toggle() {
     setBusy(true);
     setMsg(null);
+    setTested(false);
     try {
       if (enabled) { await disablePush(api); setEnabled(false); return; }
       const r = await enablePush(api);
@@ -56,6 +62,20 @@ export function Settings() {
     finally { setBusy(false); }
   }
 
+  async function test() {
+    setTesting(true);
+    setMsg(null);
+    setTested(false);
+    try {
+      const r = await testPush(api);
+      if (r.result === 'ok') setTested(true);
+      else setMsg(r.result === 'gone'
+        ? 'O aparelho recusou a inscrição. Desative e ative as notificações de novo.'
+        : `O serviço de notificações recusou o envio. (detalhe: ${r.error})`);
+    } catch (e) { setMsg(`Não deu pra enviar o teste. Tente de novo. (detalhe: ${e instanceof Error ? e.message : String(e)})`); }
+    finally { setTesting(false); }
+  }
+
   return (
     <Screen title="Ajustes">
       <section className="card stack" aria-labelledby="n">
@@ -63,8 +83,10 @@ export function Settings() {
         {support === 'needs-install' ? <InstallSteps /> : (
           <>
             {enabled && <span role="status" className="muted">Notificações ativadas neste aparelho</span>}
+            {tested && <span role="status" className="muted">Teste enviado. Se não aparecer em alguns segundos, veja Ajustes do aparelho › Notificações › Central e se o modo Foco está ligado.</span>}
             {support !== 'ok' && <span className="muted">{NOTE[support]}</span>}
             {msg && <span role="alert" style={{ color: 'var(--danger)' }}>{msg}</span>}
+            {enabled && !isNative() && <Button variant="primary" loading={testing} onClick={test}>Enviar teste</Button>}
             {support === 'ok' && <Button variant={enabled ? 'default' : 'primary'} loading={busy} onClick={toggle}>{enabled ? 'Desativar notificações' : 'Ativar notificações'}</Button>}
           </>
         )}
@@ -77,7 +99,8 @@ export function Settings() {
       <section aria-labelledby="c">
         <h2 id="c" className="sec-title">Conta</h2>
         <div className="list">
-          {user && <div className="row" style={{ '--inset': '74px' } as CSSProperties}><Avatar name={user.name} size={44} person /><span className="grow"><strong className="ell">{user.name}</strong><span className="hint ell">{user.email}</span></span></div>}
+          {user && <div className="row" style={{ '--inset': '74px' } as CSSProperties}><Avatar name={user.name} src={user.avatar} size={44} person /><span className="grow"><strong className="ell">{user.name}</strong><span className="hint ell">{user.email}</span></span></div>}
+          {user && <PhotoRow has={!!user.avatar} of="perfil" onChange={async (photo) => setUser(await api.setPhoto(photo))} />}
           <button type="button" className="row danger" onClick={async () => { await signOut(api); nav('/login', { replace: true }); }}><IconLogout />Sair</button>
         </div>
       </section>

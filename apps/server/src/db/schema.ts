@@ -1,10 +1,13 @@
-import { pgTable, serial, text, timestamp, integer, boolean, jsonb, bigserial, index, uniqueIndex, primaryKey } from 'drizzle-orm/pg-core';
+import { pgTable, serial, text, timestamp, integer, boolean, jsonb, bigserial, index, uniqueIndex, primaryKey, customType } from 'drizzle-orm/pg-core';
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
 
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
   email: text('email').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
   name: text('name').notNull(),
+  avatar: text('avatar'),
   role: text('role', { enum: ['admin', 'user'] }).notNull().default('user'),
   plan: text('plan', { enum: ['free', 'premium'] }).notNull().default('free'),
   emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
@@ -53,6 +56,7 @@ export const messages = pgTable('messages', {
   text: text('text').notNull(),
   parseMode: text('parse_mode'),
   payload: jsonb('payload'),
+  photo: jsonb('photo'),
   priority: text('priority', { enum: ['low', 'normal', 'high'] }).notNull().default('normal'),
   replyMarkup: jsonb('reply_markup'),
   replyToId: integer('reply_to_id'),
@@ -64,6 +68,17 @@ export const messages = pgTable('messages', {
   alarmCount: integer('alarm_count').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index('messages_bot_idx').on(t.botId, t.id), index('messages_alarm_idx').on(t.alarmNextAt)]);
+
+/** Message photos (message_id set) and profile pictures (message_id null). */
+export const images = pgTable('images', {
+  id: text('id').primaryKey(),
+  ownerId: integer('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  messageId: integer('message_id').references(() => messages.id, { onDelete: 'cascade' }),
+  mime: text('mime').notNull(),
+  size: integer('size').notNull(),
+  data: bytea('data').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('images_owner_idx').on(t.ownerId, t.messageId), index('images_message_idx').on(t.messageId)]);
 
 export const updates = pgTable('updates', {
   id: bigserial('id', { mode: 'number' }).primaryKey(),

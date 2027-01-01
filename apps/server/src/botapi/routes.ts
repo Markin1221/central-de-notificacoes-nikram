@@ -1,11 +1,12 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
-import { makeSendMessageSchema, InlineKeyboardMarkup, Priority } from '@central/shared';
+import { makeSendMessageSchema, makeSendPhotoSchema, InlineKeyboardMarkup, Priority } from '@central/shared';
 import type { AppEnv, Deps } from '../app.ts';
 import { resolveBot, type Bot } from '../bots/tokens.ts';
 import { ApiError } from '../http.ts';
 import { parseParams } from './parse.ts';
 import { ok, botValidate } from './envelope.ts';
+import { imageResponse, readPicture } from '../images/images.ts';
 import { createFromBot, editFromBot, deleteFromBot, findLiveMessage, changePriority } from '../messages/service.ts';
 
 export type BotMethod = (ctx: { deps: Deps; bot: Bot; params: Record<string, unknown>; c: Context }) => Promise<unknown>;
@@ -17,6 +18,12 @@ const SetPriority = MessageIdOnly.extend({ priority: Priority });
 export const methods: Record<string, BotMethod> = {
   getMe: async ({ bot }) => ({ id: bot.id, is_bot: true, name: bot.name }),
   sendMessage: async ({ deps, bot, params }) => createFromBot(deps, bot, botValidate(makeSendMessageSchema(deps.config.MAX_TEXT_LENGTH || Infinity), { priority: bot.defaultPriority, ...params })),
+  sendPhoto: async ({ deps, bot, params }) => {
+    const { caption, ...p } = botValidate(makeSendPhotoSchema(deps.config.MAX_TEXT_LENGTH || Infinity), { priority: bot.defaultPriority, ...params });
+    return createFromBot(deps, bot, { ...p, text: caption }, await readPicture(params.photo, deps.config, 'Bad Request: '));
+  },
+  /** Answers with the image itself, not JSON. */
+  getPhoto: async ({ deps, bot, params }) => imageResponse(deps.db, botValidate(z.object({ photo_id: z.string() }), params).photo_id, bot.ownerId),
   editMessageText: async ({ deps, bot, params }) => {
     const p = botValidate(Edit, params);
     if (deps.config.MAX_TEXT_LENGTH > 0 && p.text.length > deps.config.MAX_TEXT_LENGTH) throw new ApiError(400, 'Bad Request: message is too long');
@@ -54,17 +61,18 @@ botApiRoutes.all('/:seg/:method', async (c, next) => {
   if (!fn) throw new ApiError(404, 'Not Found');
   for (const h of beforeMethod) await h({ deps, bot, method: name, c });
   const params = await parseParams(c);
-  return ok(c, await fn({ deps, bot, params, c }));
+  const result = await fn({ deps, bot, params, c });
+  return result instanceof Response ? result : ok(c, result);
 });
 
 import { getUpdates, setWebhook, deleteWebhook, getWebhookInfo } from '../updates/polling.ts';
 Object.assign(methods, { getUpdates, setWebhook, deleteWebhook, getWebhookInfo });
 
 import { checkDailyQuota, tooMany } from '../limits/quotas.ts';
-const SENDING = new Set(['sendMessage', 'editMessageText']);
+const SENDING = new Set(['sendMessage', 'sendPhoto', 'editMessageText']);
 beforeMethod.push(async ({ deps, bot, method }) => {
   if (!SENDING.has(method)) return;
   const rl = deps.limits.bot.hit(`bot:${bot.id}`);
   if (!rl.allowed) throw tooMany(rl.retryAfter);
-  if (method === 'sendMessage') await checkDailyQuota(deps, bot.ownerId);
+  if (method !== 'editMessageText') await checkDailyQuota(deps, bot.ownerId);
 });

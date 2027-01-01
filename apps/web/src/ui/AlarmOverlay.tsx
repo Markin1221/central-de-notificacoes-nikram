@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { messagePreview } from '@central/shared';
 import { useApi } from '../core/context.tsx';
 import { keys } from '../core/queries.ts';
 import { alarmSoundBlocked, startAlarmSound, stopAlarmSound, unlockAlarmSound } from './alarmSound.ts';
@@ -49,7 +50,7 @@ export function AlarmOverlay() {
       <div className="alarm-body">
         <span className="alarm-bell" aria-hidden="true">🚨</span>
         <h2 id="alarm-title">Urgente · {first.bot.name}</h2>
-        <p id="alarm-text">{first.message.text}</p>
+        <p id="alarm-text">{messagePreview(first.message)}</p>
         {alarms.length > 1 && <span className="alarm-more">+{alarms.length - 1} {alarms.length === 2 ? 'outro alerta' : 'outros alertas'}</span>}
         {blocked && <button type="button" className="alarm-sound" onClick={() => { unlockAlarmSound(); setBlocked(false); }}>Tocar o som do alarme</button>}
       </div>

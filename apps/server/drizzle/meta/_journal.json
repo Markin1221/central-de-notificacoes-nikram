@@ -43,6 +43,13 @@
       "when": 1796916201683,
       "tag": "0005_alarm",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798827900369,
+      "tag": "0006_photos",
+      "breakpoints": true
     }
   ]
 }

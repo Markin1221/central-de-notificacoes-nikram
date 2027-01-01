@@ -448,3 +448,21 @@ input[type="color"]::-webkit-color-swatch { border: 2px solid var(--border-stron
 #splash p { position: absolute; bottom: calc(48px + env(safe-area-inset-bottom)); margin: 0; padding: 0 32px; max-width: 420px; text-align: center; text-wrap: balance; color: #9DAAB2; opacity: 0; animation: splash-slow .3s ease 6s forwards; }
 @keyframes splash-slow { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #splash circle { animation: none; } }
+
+/* ---------- Photos ---------- */
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.photo { display: block; width: 260px; max-width: 100%; margin: 2px 0 6px; padding: 0; border: none; border-radius: calc(12px * var(--radius-scale)); overflow: hidden; background: var(--surface-3); cursor: zoom-in; }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.photo-gone { display: block; padding: 6px 0; color: inherit; opacity: .7; font-size: 14px; }
+.photo-view { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.94); cursor: zoom-out; }
+.photo-view img { max-width: 100%; max-height: 100%; object-fit: contain; touch-action: pinch-zoom; }
+.photo-view button { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 14px; min-height: 44px; padding: 0 18px; border: none; border-radius: 22px; background: rgba(60,66,70,.9); color: #fff; font: inherit; font-weight: 700; }
+.photo-draft { display: flex; align-items: center; gap: 4px; padding: 2px 6px; }
+.photo-draft img { height: 84px; max-width: 200px; object-fit: cover; border-radius: 12px; }
+.photo-pick { position: relative; cursor: pointer; }
+.photo-pick:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+[data-bubble="shape"] .mine .bubble.has-photo { background: var(--bubble-mine, var(--mine)); color: var(--on-bubble-mine, var(--on-mine)); }
+[data-bubble="shape"] .bubble.has-photo.tail::before { display: none; }
+.photo-pick + .row > svg { width: 20px !important; height: 20px !important; }

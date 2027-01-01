@@ -13,7 +13,7 @@ export async function parseParams(c: Context): Promise<Record<string, unknown>> 
       if (body && typeof body === 'object') Object.assign(out, body);
     } else if (ct.includes('application/x-www-form-urlencoded') || ct.includes('multipart/form-data')) {
       const form = await c.req.parseBody();
-      for (const [k, v] of Object.entries(form)) if (typeof v === 'string') out[k] = v;
+      for (const [k, v] of Object.entries(form)) if (typeof v === 'string' || k === 'photo') out[k] = v;
     }
   }
   for (const k of JSON_FIELDS) {

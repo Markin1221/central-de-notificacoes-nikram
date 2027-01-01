@@ -8,6 +8,7 @@ import { useConversations } from '../core/queries.ts';
 import { getRenderer } from '../plugins/registry.ts';
 import { Screen } from '../ui/Screen.tsx';
 import { Avatar, botIdentity } from '../ui/Avatar.tsx';
+import { MessagePhoto } from '../ui/MessagePhoto.tsx';
 import { InlineButtons } from '../ui/InlineButtons.tsx';
 import { relativeTime } from '../ui/time.ts';
 import { IconPlus } from '../ui/icons.tsx';
@@ -20,12 +21,13 @@ function PendingCard({ c }: { c: ConversationDto }) {
     <article className="ask" style={{ '--bot': botIdentity(c.bot.name).color } as CSSProperties}>
       <Link to={`/c/${c.bot.id}`}>
         <div className="who">
-          <Avatar name={c.bot.name} size={44} />
+          <Avatar name={c.bot.name} src={c.bot.avatar} size={44} />
           <div><strong>{c.bot.name}</strong><span className="hint">{relativeTime(m.date)}</span></div>
           {m.priority === 'high' && <span className="tag-high">Alta</span>}
         </div>
-        <div className="what"><R message={m} botId={c.bot.id} /></div>
+        {m.text && <div className="what"><R message={m} botId={c.bot.id} /></div>}
       </Link>
+      {m.photo && <MessagePhoto photo={m.photo} alt={m.text} />}
       <InlineButtons message={m} botId={c.bot.id} />
     </article>
   );

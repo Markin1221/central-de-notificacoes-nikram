@@ -16,6 +16,7 @@ export async function enqueue(deps: Deps, botId: number, kind: 'message' | 'call
     await deps.db.delete(updates).where(eq(updates.id, row.id));
   }
   deps.hub.wakeBot(botId);
+  if (bot?.mode === 'webhook') deps.hub.wakeWorkers();
   return row.id;
 }
 

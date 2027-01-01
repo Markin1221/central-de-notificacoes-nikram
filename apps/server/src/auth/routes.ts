@@ -8,13 +8,14 @@ import { ApiError, readJson, validate } from '../http.ts';
 import { hashPassword, verifyPassword } from './password.ts';
 import { COOKIE_NAME, TTL, createSession, deleteSession, deleteUserSessions, newId } from './sessions.ts';
 import { requireAdmin, requireUser, type AuthEnv, type User } from './middleware.ts';
+import { readPicture, replaceAvatar } from '../images/images.ts';
 import { entitlementsFor } from '../limits/entitlements.ts';
 import { sendVerification } from '../mail/routes.ts';
 
 const Register = z.object({ email: z.string().email().transform((s) => s.toLowerCase()), password: z.string().min(8, 'password must have at least 8 characters'), name: z.string().min(1).max(80), invite: z.string().optional() });
 const Login = z.object({ email: z.string().transform((s) => s.toLowerCase()), password: z.string() });
 
-export const userDto = (u: User) => ({ id: u.id, email: u.email, name: u.name, role: u.role, plan: u.plan });
+export const userDto = (u: User) => ({ id: u.id, email: u.email, name: u.name, role: u.role, plan: u.plan, avatar: u.avatar });
 
 export const authRoutes = new Hono<AuthEnv>();
 
@@ -80,6 +81,15 @@ authRoutes.post('/auth/logout', requireUser, async (c) => {
 authRoutes.get('/me', requireUser, (c) => {
   const u = c.get('user');
   return c.json({ ...userDto(u), entitlements: entitlementsFor(u, c.get('deps').config) });
+});
+
+authRoutes.patch('/me', requireUser, async (c) => {
+  const { db, config } = c.get('deps');
+  const u = c.get('user');
+  const { photo } = validate(z.object({ photo: z.string().min(1).nullable() }).strict(), await readJson(c));
+  const pic = photo ? await readPicture(photo, config) : null;
+  const [saved] = await db.transaction(async (tx) => tx.update(users).set({ avatar: await replaceAvatar(tx, u.id, u.avatar, pic) }).where(eq(users.id, u.id)).returning());
+  return c.json({ ...userDto(saved), entitlements: entitlementsFor(saved, config) });
 });
 
 authRoutes.post('/admin/invites', requireUser, requireAdmin, async (c) => {

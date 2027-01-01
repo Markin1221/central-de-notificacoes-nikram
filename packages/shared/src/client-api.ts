@@ -1,6 +1,6 @@
 import type { Message, Priority } from './bot-api.ts';
 
-export interface UserDto { id: number; email: string; name: string; role: 'admin' | 'user'; plan: 'free' | 'premium'; entitlements?: { no_ads: boolean } }
+export interface UserDto { id: number; email: string; name: string; role: 'admin' | 'user'; plan: 'free' | 'premium'; avatar?: string | null; entitlements?: { no_ads: boolean } }
 export interface BotDto { id: number; name: string; avatar: string | null; muted: boolean; default_priority: Priority; delivery_mode: 'webhook' | 'polling' | 'ws'; alarm: boolean }
 export interface ConversationDto { bot: Pick<BotDto, 'id' | 'name' | 'avatar' | 'muted'>; last_message: Message | null; unread: number; pending_actions: number }
 
